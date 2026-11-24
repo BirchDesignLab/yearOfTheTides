@@ -19,8 +19,8 @@ export function makePicker(stations, onPick) {
   function draw() {
     const d = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * d) { cv.width = w * d; cv.height = h * d; }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); const r = Math.min(4, 1.3 + zoom * 0.25);
-    g.fillStyle = 'rgba(120,205,215,.85)'; for (const s of stations) { if (!onMap(s)) continue; const x = sx(s), y = sy(s); if (x < -5 || y < -5 || x > w + 5 || y > h + 5) continue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-    for (const [s, col, rr] of [[current, '#ffd682', r + 3], [hover, '#ffffff', r + 2]]) if (s && onMap(s)) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(sx(s), sy(s), rr, 0, 7); g.stroke(); }
+    g.fillStyle = 'rgba(16,52,112,.78)'; for (const s of stations) { if (!onMap(s)) continue; const x = sx(s), y = sy(s); if (x < -5 || y < -5 || x > w + 5 || y > h + 5) continue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    for (const [s, col, rr] of [[current, '#b8862b', r + 3], [hover, '#1c2a3d', r + 2]]) if (s && onMap(s)) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(sx(s), sy(s), rr, 0, 7); g.stroke(); }
   }
   function nearest(px, py) { let best = null, bd = 14; for (const s of stations) { if (!onMap(s)) continue; const dd = Math.hypot(sx(s) - px, sy(s) - py); if (dd < bd) { bd = dd; best = s; } } return best; }
   function zoomAt(f, px = cv.clientWidth / 2, py = cv.clientHeight / 2) {
