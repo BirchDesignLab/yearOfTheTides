@@ -14,9 +14,11 @@ const $ = (s) => document.querySelector(s), params = new URLSearchParams(locatio
 const name = (s) => `${s.name}${s.state ? ', ' + s.state : ''}`;
 const status = (t) => { $('#status').textContent = t; $('#status').hidden = !t; };
 const INK = '#1c2a3d', GOLD = '#b8862b';
+const ft1 = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1); // no "-0.0"
 
 const state = { station: null, year: 0, moonRows: params.get('rows') !== 'clock', series: null, now: null, lay: null, grid: null, pick: null, box: null, dev: 1 };
 const printCv = $('#print'), marksCv = $('#marks'), mg = marksCv.getContext('2d'), printer = makeSunPrint(printCv);
+document.body.dataset.render = printer.gpu ? 'webgl' : '2d'; // which path drew the print (read by the CI smoke test)
 
 // Wall-clock text for a moment at the station.
 function clock(ms, withDate = true) {
@@ -74,11 +76,11 @@ function drawMarks() {
 function readNow() {
   const now = Date.now(), s = state.now; if (!s) return;
   const ft = s.feet(now), up = s.feet(now + 10 * 60e3) > ft, m = skyAt(now, state.station.lat, state.station.lng).moon;
-  $('#read').textContent = `${clock(now)}  ·  ${s.source === 'computed' ? 'about ' + ft.toFixed(1) : ft.toFixed(2)} ft, ${up ? 'rising' : 'falling'}  ·  ${m.name}`;
+  $('#read').textContent = `${clock(now)}  ·  ${s.source === 'computed' ? 'about ' + ft1(ft) : ft.toFixed(2)} ft, ${up ? 'rising' : 'falling'}  ·  ${m.name}`;
 }
 function readDay() {
   if (state.pick == null) { $('#day').textContent = Math.abs(state.year - new Date().getFullYear()) > 20 ? 'Far from today the constants fit less well; treat this year as a sketch.' : 'Tap a row to read that day.'; return; }
-  const lay = state.lay, t0 = lay.timeAt(state.pick, 0), ts = turns(state.series, t0, t0 + lay.rowMs), f = (p) => `${p.high ? 'high' : 'low'} ${p.ft.toFixed(1)} ft ${clock(p.ms, false)}`;
+  const lay = state.lay, t0 = lay.timeAt(state.pick, 0), ts = turns(state.series, t0, t0 + lay.rowMs), f = (p) => `${p.high ? 'high' : 'low'} ${ft1(p.ft)} ft ${clock(p.ms, false)}`;
   $('#day').textContent = `${clock(t0).replace(/,.*/, '')}${state.moonRows ? ` (from ${clock(t0, false)})` : ''}: ${ts.map(f).join('  ·  ') || 'no turn this row'}`;
 }
 function credit() {
@@ -128,7 +130,10 @@ async function start() {
     const { css } = state.box, v = (e.clientY - css.y0) / (css.y1 - css.y0), u = (e.clientX - css.x0) / (css.x1 - css.x0);
     const r = Math.round(v * (state.lay.rows - 1)); state.pick = v < 0 || v > 1 || u < -0.05 || u > 1.05 || r === state.pick ? null : r; drawMarks(); readDay();
   });
-  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { place(); state.dev = 1; drawPrint(); drawMarks(); }, 120); });
+  // Re-lay the sheet when the window changes, or when the heading or controls change height (text arriving, wrapping on a small phone).
+  let rt = 0; const reflow = () => { clearTimeout(rt); rt = setTimeout(() => { place(); if (state.dev >= 1) drawPrint(); drawMarks(); }, 60); };
+  addEventListener('resize', reflow);
+  const ro = new ResizeObserver(reflow); ro.observe($('.hud')); ro.observe($('footer'));
   setInterval(() => { readNow(); drawMarks(); }, 30e3);
 }
 const fail = (err) => { console.error(err); status(`Something went wrong: ${err.message}`); setTimeout(() => status(''), 6000); };

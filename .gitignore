@@ -10,3 +10,4 @@ Thumbs.db
 # Local only: private working notes and history backup
 docs/
 .private/
+ci-out/

@@ -1,12 +1,24 @@
 name: CI
 
+# Four checks run side by side on every pull request and on main. Each writes its own section to the
+# run's summary page. Nothing to install: Node and Chrome come with the runner. Free on public repos;
+# on private ones it uses a minute or two of the monthly Actions allowance per run.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  code:
+    name: Code and copy
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,7 +28,67 @@ jobs:
           node-version: 24
       - name: Syntax check
         run: for f in app/src/*.js scripts/*.mjs scripts/*/*.mjs tests/*.mjs; do node --check "$f" || exit 1; done
-      - name: Tests
-        run: node --test
-      - name: Public copy check (em dashes; word list is local only)
-        run: node scripts/check-copy.mjs app README.md
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          node --test 2>&1 | tee test.log
+      - name: Public copy check (em dashes; the word list is local only)
+        run: |
+          set -o pipefail
+          node scripts/check-copy.mjs app README.md | tee copy.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Code and copy"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Unit tests | $(grep -E '^ℹ pass' test.log | sed 's/ℹ pass //') passed, $(grep -E '^ℹ fail' test.log | sed 's/ℹ fail //') failed |"
+            echo "| Copy check | $(tail -1 copy.log) |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  accuracy:
+    name: Tide accuracy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Computed tides vs NOAA, seven stations, a year hourly
+        run: node scripts/ci/accuracy.mjs
+
+  budget:
+    name: Phone budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: First-load size, gzipped
+        run: node scripts/ci/budget.mjs
+
+  smoke:
+    name: Real page in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Desktop and phone; prints, fits, no errors, tap a row
+        run: node scripts/ci/smoke.mjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: ci-out/*.png
+          retention-days: 14
+          if-no-files-found: ignore
