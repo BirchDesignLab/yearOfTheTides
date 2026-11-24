@@ -1,0 +1,16 @@
+name: Feature
+description: Something new to build.
+labels: [feature]
+projects: ["BirchDesignLab/5"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What a visitor would see or do
+    validations: { required: true }
+  - type: textarea
+    id: rules
+    attributes:
+      label: House rules
+      description: Free to run? What does it add to upkeep? How does it hold up on a phone?
+    validations: { required: true }

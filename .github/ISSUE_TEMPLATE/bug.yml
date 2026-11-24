@@ -1,0 +1,21 @@
+name: Bug
+description: Something is wrong.
+labels: [bug]
+projects: ["BirchDesignLab/5"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Place, year and rows
+      description: The station, the year and moon or clock days (the page address carries all three).
+      placeholder: "?station=8443970&year=2027"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "Pixel 7, Chrome 131"

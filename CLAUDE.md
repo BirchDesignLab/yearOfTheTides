@@ -1,7 +1,7 @@
 # A Year of Tides
 
 A year of predicted tides at a place you choose, shown as moving water. Static site, free to run.
-Working name. Repo: https://github.com/BirchDesignLab/yearOfTheTides (branch `main`). Open work is tracked as GitHub issues.
+Working name. Repo: https://github.com/BirchDesignLab/yearOfTheTides (branch `main`). Open work is tracked as GitHub issues on the project board.
 
 ## State (11-24-26)
 
@@ -24,6 +24,14 @@ The year as a sun print (developer's pick after a critique and a three-material 
 - `app/data/stations.json` is built by `scripts/build-stations.mjs`, `app/data/harmonics.json` by `scripts/build-harmonics.mjs` (slow, resumable). Rerun only if NOAA adds stations or revises constants.
 - `README.md` public overview; keep it in step when features, commands or layout change. It follows the public copy rules.
 - `scripts/` every one-off script, committed. `sketches/` throwaway experiments.
+
+## Board
+
+Project: https://github.com/users/BirchDesignLab/projects/5 (THobbs23 has access; `gh project ... --owner BirchDesignLab`).
+- Status: Needs ruling (the developer's call), Todo, In progress, In review (PR open), Done. Move an issue to In progress when starting it and In review when its PR opens; put `Closes #n` in the PR.
+- Fields: Priority P0 to P3, Area (Print, Poster, Data, Phone, Words, Release), Size S/M/L. Labels: one type each (ruling, verify, bug, feature, docs).
+- Milestones: Ready to show (the gate for going public, sub-issues of #17), Sharper numbers, Later.
+- New issues: use the forms in `.github/ISSUE_TEMPLATE/` (they add to the board), or set the fields by hand. Setup script: `scripts/github/organize-board.mjs`.
 
 ## Rules
 
