@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: for f in app/src/*.js scripts/*.mjs scripts/*/*.mjs tests/*.mjs; do node --check "$f" || exit 1; done
+      - name: Tests
+        run: node --test
+      - name: Public copy check (em dashes; word list is local only)
+        run: node scripts/check-copy.mjs app
