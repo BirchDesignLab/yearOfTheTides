@@ -10,7 +10,14 @@ export const SPAN_DAYS = 736; // two years, so the view can run a year ahead and
 
 export async function loadStations() {
   const j = await (await fetch('data/stations.json')).json();
-  return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name, state, lat, lng, tz }));
+  return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name: titleCase(name), state, lat, lng, tz }));
+}
+
+// A few NOAA names are all capitals (BOSTON, MARTELLO CASTLE, LAKE BORGNE); set those in title case.
+export function titleCase(s) {
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().replace(/(^|[\s(/.-])([a-z])/g, (m, a, b) => a + b.toUpperCase())
+    .replace(/(?<!^)\b(Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase()).replace(/\b(Uscg|Nerr|Noaa)\b/g, (w) => w.toUpperCase());
 }
 
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');

@@ -28,3 +28,11 @@ test('computed tides stay close to NOAA predictions for Bay Waveland', { skip: !
   for (let i = 0; i < 30 * 24; i++) worst = Math.max(worst, Math.abs(v[i] - noaa[i].v));
   console.log('worst difference from NOAA, ft:', worst.toFixed(3)); assert.ok(worst < 0.15);
 });
+
+import { titleCase } from '../app/src/data.js';
+test('all-capital station names are set in title case, others left alone', () => {
+  assert.equal(titleCase('BOSTON'), 'Boston');
+  assert.equal(titleCase('MARTELLO CASTLE, LAKE BORGNE'), 'Martello Castle, Lake Borgne');
+  assert.equal(titleCase('PORT OF NEW YORK'), 'Port of New York');
+  assert.equal(titleCase('New Canal USCG station'), 'New Canal USCG station');
+});

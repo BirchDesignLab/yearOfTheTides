@@ -5,7 +5,7 @@ Working name. Repo: https://github.com/BirchDesignLab/yearOfTheTides (branch `ma
 
 ## State (11-24-26)
 
-One view: you stand in the water at this moment under the real sky, lift the camera, and the water becomes the corner of a glass block of sea cut from the year (front edge the next 24 hours, each row back a day later, a year deep). MVP stage: works, not polished.
+The year as a sun print (developer's pick after a critique and a three-material spike, `sketches/09` to `11`): one sheet, rows down through the year, water across each row, pale is high water. Rows are moon days (24 h 50 min) by default, clock days on a toggle. Tap a row to read that day. The old 3D view (stand in the water, lift into a glass block) is dropped. MVP stage.
 
 `docs/` is local only (gitignored): research, the developer's decisions in their words, and handoffs. If it exists, read `docs/decisions.md` first; where `docs/01` to `03` disagree with it, `decisions.md` wins.
 
@@ -19,8 +19,8 @@ One view: you stand in the water at this moment under the real sky, lift the cam
 
 ## Layout
 
-- `app/` the site. No build step: plain ES modules, libraries vendored in `app/vendor/` (three r128, astronomy-engine 2.1.19, neaps tide-predictor 0.11.0, all MIT).
-- `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `print.js` poster. `about.js` About panel copy. `sky.js` sun and moon. `stage.js` shared 3D. `view.js` the view. `picker.js` place picker.
+- `app/` the site. No build step: plain ES modules, libraries vendored in `app/vendor/` (astronomy-engine 2.1.19, neaps tide-predictor 0.11.0, both MIT). The sketches vendor their own three.js.
+- `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `main.js` the page. `field.js` the year as rows (pure, tested). `sunprint.js` the WebGL print and its 2D fallback. `print.js` poster (still the ink-line SVG). `about.js` About panel copy. `sky.js` sun and moon. `picker.js` place picker.
 - `app/data/stations.json` is built by `scripts/build-stations.mjs`, `app/data/harmonics.json` by `scripts/build-harmonics.mjs` (slow, resumable). Rerun only if NOAA adds stations or revises constants.
 - `README.md` public overview; keep it in step when features, commands or layout change. It follows the public copy rules.
 - `scripts/` every one-off script, committed. `sketches/` throwaway experiments.
