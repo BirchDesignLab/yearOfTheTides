@@ -69,3 +69,7 @@ node scripts/build-harmonics.mjs
 - Tide data and harmonic constants: NOAA Center for Operational Oceanographic Products and Services (CO-OPS). The About panel names the station and the date the data was fetched. This project is not a NOAA product and NOAA does not endorse it.
 - Sky reference values for tests: NASA JPL Horizons.
 - Libraries, all MIT: [three.js](https://threejs.org/) r128, [astronomy-engine](https://github.com/cosinekitty/astronomy) 2.1.19, [neaps tide predictor](https://github.com/neaps/neaps) 0.11.0.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Vendored libraries keep their own MIT licences. NOAA data is a US government work.
