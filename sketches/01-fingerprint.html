@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch 1: tide fingerprint</title>
+<link rel="stylesheet" href="sketch.css">
+<canvas id="c"></canvas>
+<div class="hud"><h1 id="name"></h1><div class="sub">One year as a ring. Around the circle: the 24 hours of a day, midnight at top. Outward from the centre: January to December. Brightness: water height.</div><div class="read" id="read"></div></div>
+<div class="bar" id="bar"></div>
+<div class="credit" id="credit"></div>
+<script src="lib.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+// Each place gets its own pattern: where the high water falls on the clock, day after day.
+// Picking another place morphs the pattern.
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let cur = '8747437', from = null, t0 = 0, S = 0, img, field = new Float32Array(8760), lut;
+function buildLut() {
+  // Per pixel: day index and hour-of-day, precomputed once per resize.
+  S = Math.min(innerWidth, innerHeight - 40) * Math.min(devicePixelRatio, 2) | 0;
+  c.width = c.height = S; c.style.width = c.style.height = S / Math.min(devicePixelRatio, 2) + 'px';
+  c.style.margin = `${(innerHeight - 40 - S / Math.min(devicePixelRatio, 2)) / 2}px auto 0`;
+  img = ctx.createImageData(S, S); lut = new Float32Array(S * S * 2);
+  const R = S / 2, r0 = R * 0.16, r1 = R * 0.97;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x - R, dy = y - R, r = Math.hypot(dx, dy), k = (y * S + x) * 2;
+    if (r < r0 || r > r1) { lut[k] = -1; continue; }
+    let a = Math.atan2(dx, -dy) / (2 * Math.PI); if (a < 0) a += 1;
+    lut[k] = ((r - r0) / (r1 - r0)) * 364.999; lut[k + 1] = a * 24;
+  }
+}
+function paint() {
+  const d = img.data, cols = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) { const q = ramp(i / 255); cols[i * 3] = q[0]; cols[i * 3 + 1] = q[1]; cols[i * 3 + 2] = q[2]; }
+  for (let p = 0, k = 0; p < S * S; p++, k += 2) {
+    const o = p * 4;
+    if (lut[k] < 0) { d[o] = 3; d[o + 1] = 6; d[o + 2] = 15; d[o + 3] = 255; continue; }
+    const day = lut[k], hr = lut[k + 1], d0 = day | 0, fd = day - d0, h0 = hr | 0, fh = hr - h0, h1 = (h0 + 1) % 24, d1 = Math.min(364, d0 + 1);
+    // Bilinear across hour (wrapping into the next day at midnight) and day.
+    const a = field[d0 * 24 + h0], b = h1 ? field[d0 * 24 + h1] : field[Math.min(364, d0 + 1) * 24];
+    const e = field[d1 * 24 + h0], g = h1 ? field[d1 * 24 + h1] : field[Math.min(364, d1 + 1) * 24];
+    const v = (a + (b - a) * fh) * (1 - fd) + (e + (g - e) * fh) * fd, i = Math.max(0, Math.min(255, v * 255 | 0)) * 3;
+    d[o] = cols[i]; d[o + 1] = cols[i + 1]; d[o + 2] = cols[i + 2]; d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  // Month rings and hour ticks, quiet.
+  const R = S / 2, r0 = R * 0.16, r1 = R * 0.97; ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.font = `${S / 70}px Segoe UI`; ctx.textAlign = 'center'; ctx.lineWidth = 1;
+  let doy = 0; [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].forEach((n, m) => {
+    ctx.beginPath(); ctx.arc(R, R, r0 + (doy / 365) * (r1 - r0), 0, 7); ctx.stroke();
+    ctx.fillText(MONTHS[m], R + 4, R - (r0 + ((doy + n / 2) / 365) * (r1 - r0)) + S / 200); doy += n;
+  });
+  ['midnight', '6 am', 'noon', '6 pm'].forEach((s, i) => { const a = i * Math.PI / 2; ctx.fillText(s, R + Math.sin(a) * (r0 * 0.62), R - Math.cos(a) * (r0 * 0.62) + S / 200); });
+}
+function frame(now) {
+  if (from) {
+    const f = Math.min(1, (now - t0) / 1600), e = ease(f), A = norm(from), B = norm(cur);
+    for (let i = 0; i < 8760; i++) field[i] = A[i] + (B[i] - A[i]) * e;
+    paint(); if (f >= 1) from = null;
+  }
+  requestAnimationFrame(frame);
+}
+function show(id) {
+  from = cur; cur = id; t0 = performance.now();
+  const t = tide(id);
+  document.getElementById('name').textContent = `${t.name}${t.state ? ', ' + t.state : ''}`;
+  document.getElementById('credit').textContent = credit(id, `Brightness is scaled to this place's own range (${t.min.toFixed(1)} to ${t.max.toFixed(1)} ft, MLLW), so a 3 ft tide and a 30 ft tide fill the same scale.`);
+}
+c.onmousemove = (ev) => {
+  const b = c.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * S | 0, y = (ev.clientY - b.top) / b.height * S | 0, k = (y * S + x) * 2;
+  const el = document.getElementById('read'); if (lut[k] < 0) { el.textContent = ''; return; }
+  const h = (lut[k] | 0) * 24 + lut[k + 1], t = tide(cur), d = dateOf(t.year, h);
+  el.textContent = `${fmtDate(d)}, ${fmtTime(d)}: ${sample(t.v, h).toFixed(2)} ft`;
+};
+onresize = () => { buildLut(); paint(); };
+stationButtons(document.getElementById('bar'), cur, show);
+field.set(norm(cur)); buildLut(); show(cur); from = null; paint(); requestAnimationFrame(frame);
+</script>

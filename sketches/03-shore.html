@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch 3: the water, now</title>
+<link rel="stylesheet" href="sketch.css">
+<canvas id="c"></canvas>
+<div class="hud"><h1 id="name"></h1><div class="sub">Stand at the water. It rises and falls on the real prediction while the sun and moon cross the sky. The strip below is the whole year: drag it.</div><div class="read" id="read"></div></div>
+<div class="bar" id="bar" style="bottom:118px"></div>
+<div class="credit" id="credit"></div>
+<script src="lib.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d');
+let cur = '8747437', W, H, dpr, hour = 24 * 152, playing = true, last = 0, strip = null, levelMix = null;
+const SPEED = 3.2; // hours of tide per second of watching
+function size() { dpr = Math.min(devicePixelRatio, 2); W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; strip = null; }
+const mixc = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f), rgb = (a, al = 1) => `rgba(${a[0] | 0},${a[1] | 0},${a[2] | 0},${al})`;
+function sky(alt) { // top, horizon colours from sun altitude
+  const night = [[3, 6, 18], [10, 22, 48]], dusk = [[28, 34, 78], [240, 130, 80]], day = [[60, 130, 200], [190, 222, 236]];
+  if (alt < -8) return night; if (alt < 2) { const f = (alt + 8) / 10; return [mixc(night[0], dusk[0], f), mixc(night[1], dusk[1], f)]; }
+  if (alt < 14) { const f = (alt - 2) / 12; return [mixc(dusk[0], day[0], f), mixc(dusk[1], day[1], f)]; } return day;
+}
+const stars = Array.from({ length: 220 }, () => [Math.random(), Math.random() * 0.6, Math.random()]);
+function buildStrip() { // whole-year ribbon: daily low to high
+  const t = tide(cur), n = norm(cur), s = document.createElement('canvas'); s.width = W; s.height = 60 * dpr; const g = s.getContext('2d');
+  for (let px = 0; px < W; px++) {
+    const d = Math.min(364, (px / W) * 365 | 0); let lo = 1, hi = 0; for (let k = 0; k < 24; k++) { const v = n[d * 24 + k]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    g.fillStyle = rgb(ramp(0.35 + (hi - lo) * 0.65), 0.9); g.fillRect(px, s.height * (1 - hi), 1, Math.max(1, s.height * (hi - lo)));
+  }
+  strip = s;
+}
+function draw(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; if (playing) hour = (hour + dt * SPEED) % 8759;
+  const t = tide(cur), tz = Math.round(t.lng / 15), utc = Date.UTC(t.year, 0, 1) + (hour - tz) * 3600e3;
+  const alt = sunAlt(utc, t.lat, t.lng), ph = moonPhase(utc), mAlt = sunAlt(utc - ph * 24 * 3600e3, t.lat, t.lng); // moon path approximated
+  let lvl = sample(norm(cur), hour); if (levelMix) { const f = ease(Math.min(1, (now - levelMix.t) / 1500)); lvl = levelMix.from + (lvl - levelMix.from) * f; if (f >= 1) levelMix = null; }
+  const stripH = 60 * dpr, horizon = H * 0.50, lowY = H * 0.86 - stripH, highY = H * 0.56, wy = lowY + (highY - lowY) * lvl;
+  const [top, hor] = sky(alt), night = Math.max(0, Math.min(1, (-alt - 2) / 8));
+  let g = x.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(hor)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (const s of stars) { x.fillStyle = `rgba(255,255,255,${night * (0.3 + 0.7 * s[2]) * (0.7 + 0.3 * Math.sin(now / 400 + s[2] * 50))})`; x.fillRect(s[0] * W, s[1] * horizon, dpr * 1.2, dpr * 1.2); }
+  // Sun and moon: across the sky left to right by hour of day, height by altitude.
+  const hod = hour % 24, body = (altDeg, frac) => [W * (0.08 + 0.84 * frac), horizon - (altDeg / 80) * horizon * 0.9];
+  const sunP = body(alt, hod / 24), moonP = body(mAlt, ((hod - ph * 24 + 48) % 24) / 24), R = Math.min(W, H) * 0.035;
+  if (alt > -4) { g = x.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], R * 6); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(0.15, 'rgba(255,220,150,.9)'); g.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = g; x.fillRect(sunP[0] - R * 6, sunP[1] - R * 6, R * 12, R * 12); }
+  if (mAlt > -4) { // moon disc with phase
+    x.save(); x.translate(moonP[0], moonP[1]); x.fillStyle = `rgba(240,240,225,${0.25 + 0.75 * Math.max(night, 0.3)})`; x.beginPath(); x.arc(0, 0, R * 0.8, 0, 7); x.fill();
+    x.fillStyle = rgb(mixc(top, hor, 0.3), 0.92); const k = Math.cos(ph * 2 * Math.PI), r = R * 0.82; x.beginPath(); // shadow side
+    x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, ph < 0.5); x.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, (ph < 0.5) === (k > 0)); x.fill(); x.restore();
+  }
+  // Far shore.
+  x.fillStyle = rgb(mixc([8, 14, 22], hor, 0.25)); x.beginPath(); x.moveTo(0, horizon); for (let i = 0; i <= 40; i++) x.lineTo((i / 40) * W, horizon - (Math.sin(i * 1.7) * 0.5 + Math.sin(i * 0.31) + 1.6) * H * 0.006); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+  // Pier with tide staff: fixed, so the water visibly climbs it.
+  const px = W * 0.74, pw = Math.max(10, W * 0.012); x.fillStyle = '#0a0d14';
+  for (let i = 0; i < 4; i++) x.fillRect(px + i * W * 0.07, highY - H * 0.07, pw, H);
+  x.fillRect(px - W * 0.02, highY - H * 0.085, W * 0.3, H * 0.018);
+  x.fillStyle = 'rgba(160,200,190,.35)'; x.fillRect(px, wy, pw, lowY - wy + H * 0.02); // wet stain below the line is hidden by water; marks instead:
+  x.fillStyle = '#ffd682'; x.font = `${12 * dpr}px Segoe UI`; x.textAlign = 'right';
+  [[1, 'highest of the year'], [0, 'lowest of the year']].forEach(([v, s]) => { const y = lowY + (highY - lowY) * v; x.fillRect(px - 6 * dpr, y, pw + 12 * dpr, dpr); x.fillText(`${s}  ${(v ? t.max : t.min).toFixed(1)} ft`, px - 10 * dpr, y + 4 * dpr); });
+  // Water: sky-coloured, darker with depth, bands of moving ripples, glitter under sun or moon.
+  g = x.createLinearGradient(0, wy, 0, H); g.addColorStop(0, rgb(mixc(hor, [10, 40, 60], 0.45), 0.93)); g.addColorStop(1, rgb(mixc(top, [2, 10, 20], 0.7), 0.97));
+  x.fillStyle = g; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 80; i++) { const xx = (i / 80) * W; x.lineTo(xx, wy + Math.sin(xx / W * 30 + now / 700) * H * 0.0022 + Math.sin(xx / W * 11 - now / 1100) * H * 0.003); } x.lineTo(W, H); x.fill();
+  const lightP = alt > -4 ? sunP : mAlt > 0 ? moonP : null;
+  for (let i = 0; i < 46; i++) {
+    const f = i / 46, y = wy + 6 * dpr + f * f * (H - wy), amp = (1 + f * 5) * dpr, len = W * (0.02 + 0.1 * f);
+    for (let j = 0; j < 9; j++) {
+      const cx = ((j * 0.137 + i * 0.317 + now / (26000 + i * 900)) % 1) * (W + len) - len / 2;
+      let a = 0.05 + 0.06 * Math.sin(now / 600 + i * 2.1 + j); if (lightP) { const dx = Math.abs(cx - lightP[0]) / (W * (0.04 + 0.12 * f)); a += Math.max(0, 1 - dx) * (alt > -4 ? 0.55 : 0.3 * (1 - Math.abs(2 * ph - 1) < 0.9 ? 1 : 0.2)); }
+      x.strokeStyle = `rgba(255,244,214,${Math.max(0, a)})`; x.lineWidth = amp * 0.5; x.beginPath(); x.moveTo(cx - len / 2, y); x.quadraticCurveTo(cx, y - amp, cx + len / 2, y); x.stroke();
+    }
+  }
+  // Year strip.
+  if (!strip) buildStrip(); const sy = H - stripH - 26 * dpr; x.fillStyle = 'rgba(3,6,15,.82)'; x.fillRect(0, sy - 8 * dpr, W, H); x.drawImage(strip, 0, sy);
+  x.fillStyle = 'rgba(255,255,255,.45)'; x.font = `${10 * dpr}px Segoe UI`; x.textAlign = 'left'; let doy = 0; [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].forEach((n, m) => { x.fillText(MONTHS[m], (doy / 365) * W + 3 * dpr, sy - 0 * dpr + 9 * dpr); doy += n; });
+  const cx = (hour / 8760) * W; x.fillStyle = '#ffd682'; x.fillRect(cx - dpr, sy - 6 * dpr, 2 * dpr, stripH + 12 * dpr);
+  const d = dateOf(t.year, hour), names = ['new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent'];
+  document.getElementById('read').textContent = `${fmtDate(d)}, ${fmtTime(d)}   ${sample(t.v, hour).toFixed(2)} ft   ${names[Math.round(ph * 8) % 8]}`;
+  requestAnimationFrame(draw);
+}
+function scrub(e) { hour = Math.max(0, Math.min(8758, (e.clientX / innerWidth) * 8760)); }
+c.onpointerdown = (e) => { if (e.clientY > innerHeight - 110) { playing = false; scrub(e); c.onpointermove = scrub; } else playing = !playing; };
+onpointerup = () => { if (c.onpointermove) { c.onpointermove = null; playing = true; } };
+function show(id) {
+  levelMix = { from: sample(norm(cur), hour), t: performance.now() }; cur = id; strip = null; const t = tide(id);
+  document.getElementById('name').textContent = `${t.name}${t.state ? ', ' + t.state : ''}`;
+  document.getElementById('credit').textContent = credit(id, `The rise and fall is drawn to fill the scene: this place's full range (${(t.max - t.min).toFixed(1)} ft) always spans the same height on screen. Moon path approximate.`);
+}
+onresize = size; size(); stationButtons(document.getElementById('bar'), cur, show); show(cur); levelMix = null; requestAnimationFrame(draw);
+</script>

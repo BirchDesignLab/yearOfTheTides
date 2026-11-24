@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch 4: poster</title>
+<style>
+  html, body { margin: 0; background: #1b1d22; font: 14px "Segoe UI", system-ui, sans-serif; color: #ccc; }
+  #wrap { display: flex; justify-content: center; padding: 16px 16px 90px; } svg { height: calc(100vh - 110px); width: auto; box-shadow: 0 10px 50px #000; }
+  .bar { position: fixed; left: 16px; right: 16px; bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bar button, .bar a { background: #2a2e38; color: #ddd; border: 1px solid #444; border-radius: 16px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
+  .bar button.on { background: #f4efe4; color: #111; }
+</style>
+<div id="wrap"></div>
+<div class="bar" id="bar"></div>
+<script src="lib.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+// Print sketch, 18 x 24 in. 365 lines, one per day, midnight to midnight, January at the top.
+// Each line hides the ones behind it, so the year reads as a sea seen from above the shore.
+const PW = 1800, PH = 2400, X0 = 190, X1 = 1650, Y0 = 430, Y1 = 2130, AMP = 95, ink = '#12324a', paper = '#f4efe4';
+function poster(id) {
+  const t = tide(id), n = norm(id), step = (Y1 - Y0) / 364; let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}"><rect width="${PW}" height="${PH}" fill="${paper}"/>`;
+  s += `<text x="${X0}" y="215" font-family="Georgia,serif" font-size="92" fill="${ink}">A Year of Tides</text>`;
+  s += `<text x="${X0}" y="278" font-family="Georgia,serif" font-size="36" fill="${ink}" opacity=".8">${t.name}${t.state ? ', ' + t.state : ''}  ·  ${t.year}</text>`;
+  s += `<text x="${X1}" y="278" text-anchor="end" font-family="Georgia,serif" font-size="26" fill="${ink}" opacity=".6">${Math.abs(t.lat).toFixed(3)}° ${t.lat < 0 ? 'S' : 'N'}, ${Math.abs(t.lng).toFixed(3)}° ${t.lng < 0 ? 'W' : 'E'}</text>`;
+  ['midnight', '6 am', 'noon', '6 pm', 'midnight'].forEach((l, i) => { s += `<text x="${X0 + (X1 - X0) * i / 4}" y="${Y0 - AMP - 26}" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="${ink}" opacity=".55">${l}</text>`; });
+  const tz = Math.round(t.lng / 15); let doy = 0;
+  [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].forEach((len, m) => { s += `<text x="${X0 - 30}" y="${Y0 + (doy + 2) * step + 6}" text-anchor="end" font-family="Georgia,serif" font-size="22" fill="${ink}" opacity=".7">${MONTHS[m]}</text>`; doy += len; });
+  for (let d = 0; d < 365; d++) {
+    const y = Y0 + d * step; let p = '';
+    for (let k = 0; k <= 48; k++) p += `${k ? 'L' : 'M'}${(X0 + (X1 - X0) * k / 48).toFixed(1)} ${(y - sample(n, Math.min(8759, d * 24 + k / 2)) * AMP).toFixed(1)}`;
+    s += `<path d="${p}L${X1} ${y + 40}L${X0} ${y + 40}Z" fill="${paper}"/><path d="${p}" fill="none" stroke="${ink}" stroke-width="${d % 7 ? 1.1 : 1.9}" stroke-linejoin="round"/>`;
+    // Moon marks on the right edge: full (open) and new (filled), mean phase at local noon.
+    const ph = moonPhase(Date.UTC(t.year, 0, 1) + (d * 24 + 12 - tz) * 3600e3), prev = moonPhase(Date.UTC(t.year, 0, 1) + (d * 24 - 12 - tz) * 3600e3);
+    if (prev > ph) s += `<circle cx="${X1 + 42}" cy="${y}" r="9" fill="${ink}"/>`; else if (prev < 0.5 && ph >= 0.5) s += `<circle cx="${X1 + 42}" cy="${y}" r="9" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  }
+  s += `<rect x="${X0 - 2}" y="${Y1 + 2}" width="${X1 - X0 + 4}" height="60" fill="${paper}"/>`;
+  const foot = [`Each line is one day, midnight to midnight, January at the top. Line height is water height, drawn so the full range of the year (${t.min.toFixed(2)} to ${t.max.toFixed(2)} ft above mean lower low water) spans ${(AMP / step).toFixed(0)} days of spacing.`,
+    `● new moon   ○ full moon (approximate).   These are predictions, not measurements; wind and weather move the water too. Not for navigation.`,
+    `Data: NOAA CO-OPS tide predictions, station ${t.station}, hourly, local standard time. Fetched ${t.fetched}. Sketch, not final.`];
+  foot.forEach((l, i) => { s += `<text x="${X0}" y="${Y1 + 110 + i * 34}" font-family="Georgia,serif" font-size="16.5" fill="${ink}" opacity=".75">${l}</text>`; });
+  return s + '</svg>';
+}
+function show(id) {
+  const svg = poster(id); document.getElementById('wrap').innerHTML = svg;
+  dl.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); dl.download = `year-of-tides-${id}-2027.svg`;
+}
+const bar = document.getElementById('bar'); stationButtons(bar, '8747437', show);
+const dl = document.createElement('a'); dl.textContent = 'Save SVG'; bar.appendChild(dl); show('8747437');
+</script>

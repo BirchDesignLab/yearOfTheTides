@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch 2: the year as a sea</title>
+<link rel="stylesheet" href="sketch.css">
+<div class="hud"><h1 id="name"></h1><div class="sub">The year as a surface. Left to right: one day, midnight to midnight. Front to back: January to December. Height: the water. Drag to turn, wheel to zoom.</div><div class="read" id="read"></div></div>
+<div class="bar" id="bar"></div>
+<div class="credit" id="credit"></div>
+<script src="vendor/three.min.js"></script>
+<script src="lib.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+const COLS = 24 * 4 + 1, ROWS = 365, W = 110, D = 240, HGT = 16;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 1, 2000);
+function heights(id) {
+  const n = norm(id), a = new Float32Array(COLS * ROWS);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) a[r * COLS + c] = sample(n, Math.min(8759, r * 24 + c / 4));
+  return a;
+}
+const geo = new THREE.PlaneBufferGeometry(W, D, COLS - 1, ROWS - 1); geo.rotateX(-Math.PI / 2); // row 0 at far z-; flip below
+let cur = '8747437';
+geo.setAttribute('h0', new THREE.BufferAttribute(heights(cur), 1));
+geo.setAttribute('h1', new THREE.BufferAttribute(heights(cur), 1));
+const mat = new THREE.ShaderMaterial({
+  extensions: { derivatives: true },
+  uniforms: { mixT: { value: 1 }, time: { value: 0 }, moon: { value: new THREE.Vector3(0.3, 0.35, -1).normalize() } },
+  vertexShader: `attribute float h0; attribute float h1; uniform float mixT; varying float vH; varying vec3 vP; varying vec2 vU;
+    void main(){ vH = mix(h0,h1,mixT); vec3 p = position; p.y = vH*${HGT.toFixed(1)}; vP = p; vU = uv;
+      gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+  fragmentShader: `precision highp float; varying float vH; varying vec3 vP; varying vec2 vU; uniform vec3 moon; uniform float time;
+    vec3 ramp(float t){ vec3 a=vec3(.016,.03,.085), b=vec3(.04,.15,.33), c=vec3(.06,.43,.55), d=vec3(.38,.78,.77), e=vec3(.91,.96,.89), f=vec3(1.,.84,.51);
+      return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.72?mix(c,d,(t-.5)/.22):t<.9?mix(d,e,(t-.72)/.18):mix(e,f,(t-.9)/.1); }
+    void main(){
+      vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if(n.y<0.) n=-n;
+      vec3 v = normalize(cameraPosition - vP);
+      float fres = pow(1.-max(dot(n,v),0.),4.);
+      vec3 hlf = normalize(moon+v); float spec = pow(max(dot(n,hlf),0.),90.);
+      float dif = .35+.65*max(dot(n,moon),0.);
+      vec3 col = ramp(vH)*dif*1.35 + vec3(.3,.5,.65)*fres*.7 + vec3(1.,.95,.8)*spec*1.4;
+      // one faint line per week, like swell lines
+      float wk = abs(fract(vU.y*365./7.)-.5); col += vec3(.15,.3,.35)*smoothstep(.04,.0,wk)*.25;
+      float fog = smoothstep(240., 700., length(cameraPosition - vP)); col = mix(col, vec3(.012,.024,.06), fog);
+      gl_FragColor = vec4(col,1.); }`,
+});
+const mesh = new THREE.Mesh(geo, mat); mesh.scale.z = -1; mat.side = THREE.DoubleSide; scene.add(mesh); // January nearest
+scene.background = new THREE.Color(0x03060f);
+// Camera: slow drift, drag to orbit.
+let az = -0.55, el = 0.3, dist = 200, drag = null, auto = true;
+renderer.domElement.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; auto = false; };
+onpointerup = () => (drag = null);
+onpointermove = (e) => { if (!drag) return; az -= (e.clientX - drag[0]) * 0.005; el = Math.min(1.4, Math.max(0.06, el + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; };
+onwheel = (e) => { dist = Math.min(600, Math.max(60, dist * (1 + Math.sign(e.deltaY) * 0.08))); };
+function size() { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+onresize = size; size();
+let t0 = -1e9;
+function show(id) {
+  geo.attributes.h0.array.set(geo.attributes.h1.array); geo.attributes.h1.array.set(heights(id));
+  geo.attributes.h0.needsUpdate = geo.attributes.h1.needsUpdate = true; t0 = performance.now(); cur = id;
+  const t = tide(id);
+  document.getElementById('name').textContent = `${t.name}${t.state ? ', ' + t.state : ''}`;
+  document.getElementById('credit').textContent = credit(id, `Heights are exaggerated and scaled to this place's own range (${t.min.toFixed(1)} to ${t.max.toFixed(1)} ft, MLLW).`);
+}
+function frame(now) {
+  mat.uniforms.mixT.value = ease(Math.min(1, (now - t0) / 1800));
+  if (auto) az += 0.0006;
+  cam.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist); cam.lookAt(0, 4, 0);
+  const m = now * 0.00012; mat.uniforms.moon.value.set(Math.cos(m), 0.32, Math.sin(m)).normalize();
+  renderer.render(scene, cam); requestAnimationFrame(frame);
+}
+stationButtons(document.getElementById('bar'), cur, show); show(cur); t0 = -1e9; requestAnimationFrame(frame);
+</script>

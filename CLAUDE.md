@@ -1,0 +1,40 @@
+# A Year of Tides
+
+A year of predicted tides at a place you choose, shown as moving water. Static site, free to run.
+Working name. Repo: https://github.com/BirchDesignLab/yearOfTheTides (branch `main`). Open work is tracked as GitHub issues.
+
+## State (11-24-26)
+
+One view: you stand in the water at this moment under the real sky, lift the camera, and the water becomes the corner of a glass block of sea cut from the year (front edge the next 24 hours, each row back a day later, a year deep). MVP stage: works, not polished.
+
+`docs/` is local only (gitignored): research, the developer's decisions in their words, and handoffs. If it exists, read `docs/decisions.md` first; where `docs/01` to `03` disagree with it, `decisions.md` wins.
+
+## Run
+
+- App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/
+- Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
+- Tests: `node --test`
+- Public copy check: `node scripts/check-copy.mjs app`
+
+## Layout
+
+- `app/` the site. No build step: plain ES modules, libraries vendored in `app/vendor/` (three r128, astronomy-engine 2.1.19, neaps tide-predictor 0.11.0, all MIT).
+- `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `print.js` poster. `about.js` About panel copy. `sky.js` sun and moon. `stage.js` shared 3D. `view.js` the view. `picker.js` place picker.
+- `app/data/stations.json` is built by `scripts/build-stations.mjs`, `app/data/harmonics.json` by `scripts/build-harmonics.mjs` (slow, resumable). Rerun only if NOAA adds stations or revises constants.
+- `scripts/` every one-off script, committed. `sketches/` throwaway experiments.
+
+## Rules
+
+- **Free to run.** No paid services, no keys, no server, no scheduled job. Nothing that creates a yearly chore; say what any new idea adds to upkeep.
+- **Nothing near flood, surge, warning or safety.** Predicted tides as a thing of beauty. If an idea edges that way, flag it and let the developer rule.
+- **Phone.** Must hold up on a phone or fall back to something that still looks good. Do not assume a strong graphics card.
+- **Public copy** (anything in `app/`): predictions, not measurements; wind moves the water too. Not for navigation. Say when heights are exaggerated. Credit NOAA with station id and fetch date. No em dashes. No individual named. Run the copy check.
+- **No push, nothing public** without the developer's yes.
+- **Nothing personal in the repo.** Decisions, handoffs and notes go in local `docs/`, not in tracked files or issues. Commit with the GitHub noreply email (set in this repo's git config).
+- Record the developer's decisions in `docs/decisions.md` in their words; mark a session's reading as such. Verify before writing a claim down; mark what was not verified.
+- Subagents: always give a model; cheap tiers for lookups.
+- Handoffs: `docs/handoffs/README.md`.
+
+## Known facts (checked 11-23-26)
+
+- NOAA CO-OPS: 3,502 prediction stations, 1,260 with full curves. No key. Browser calls allowed. Over a year of hourly values in one request.

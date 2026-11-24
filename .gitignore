@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+.claude/settings.local.json
+
+# Local only: private working notes and history backup
+docs/
+.private/

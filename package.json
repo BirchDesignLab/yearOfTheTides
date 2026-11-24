@@ -1,0 +1,6 @@
+{
+  "name": "year-of-tides",
+  "private": true,
+  "type": "module",
+  "scripts": { "app": "node scripts/serve.mjs app 5174", "sketches": "node scripts/serve.mjs sketches 5173", "test": "node --test" }
+}
