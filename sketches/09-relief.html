@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch 9: the year as relief</title>
+<link rel="stylesheet" href="field.css">
+<style>
+  body { background: radial-gradient(120% 90% at 50% 0%, #1d2b3a 0%, #0b1119 60%, #06090e 100%); color: #e9efe9; }
+  body.day { background: radial-gradient(120% 90% at 50% 0%, #d9d2c3 0%, #b9b3a6 55%, #8f8a80 100%); color: #1d2530; }
+  .f-place { background: #0e1620cc; color: inherit; border: 1px solid #ffffff22; }
+  body.day .f-place { background: #efe9dccc; border-color: #00000022; }
+  .lab { position: fixed; font: 11px Georgia, serif; opacity: .65; pointer-events: none; transform: translate(-100%, -50%); padding-right: 8px; white-space: nowrap; }
+  .lab.top { transform: translate(-50%, -100%); padding: 0 0 6px; }
+</style>
+<body>
+<script src="vendor/three.min.js"></script><script src="lib.js"></script><script src="field.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+// The year as a landscape: days down, hours across, height = water. Lit by the real sun (or a low
+// moon light at night), so the tide's diagonal bands and the two-week swell show as relief.
+// Drag up or down to tilt. Tap to sweep the light through a day.
+const COLS = 96, W = 1, AMP = 0.03;
+let id = '8443970', ROWS = DAYS, D = 1.6, tilt = 0.32, sweep = 0, sweepT0 = 0;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+const U = { uLight: { value: new THREE.Vector3(0, 1, 0) }, uWarm: { value: 0 }, uDay: { value: 1 }, uNowZ: { value: 0 }, uNowX: { value: 0 } };
+const mat = new THREE.ShaderMaterial({ uniforms: U, extensions: { derivatives: true },
+  vertexShader: `attribute float h; varying float vH; varying vec3 vN; varying vec3 vP;
+    void main(){ vH=h; vN=normalMatrix*normal; vN=normal; vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 uLight; uniform float uWarm, uDay, uNowZ, uNowX; varying float vH; varying vec3 vN; varying vec3 vP;
+    vec3 ramp(float t){ // ink, slate, sea-glass, foam
+      vec3 a=vec3(.05,.09,.13), b=vec3(.16,.27,.34), c=vec3(.47,.66,.67), d=vec3(.93,.95,.90);
+      return t<.4? mix(a,b,t/.4) : t<.75? mix(b,c,(t-.4)/.35) : mix(c,d,(t-.75)/.25); }
+    void main(){
+      vec3 n=normalize(vN), l=normalize(uLight);
+      float lam=max(dot(n,l),0.), sh=smoothstep(-.05,.35,dot(n,l));
+      vec3 lc=mix(mix(vec3(.62,.72,.95),vec3(1.,.97,.9),uDay), vec3(1.,.72,.45), uWarm);
+      vec3 base=ramp(vH);
+      vec3 col=base*(.22+.25*uDay) + base*lc*lam*1.05*sh;
+      vec3 v=normalize(cameraPosition-vP), hv=normalize(l+v); col+=lc*pow(max(dot(n,hv),0.),40.)*.18*sh;
+      float now=exp(-pow((vP.z-uNowZ)*900.,2.)); col=mix(col,vec3(1.,.82,.45),now*.85);
+      float dot2=exp(-(pow((vP.z-uNowZ)*260.,2.)+pow((vP.x-uNowX)*60.,2.))); col+=vec3(1.,.8,.4)*dot2*1.2;
+      gl_FragColor=vec4(col,1.); }` });
+let mesh = null; const labs = [];
+function build() {
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+  const { g, rows } = grid(id, COLS); ROWS = rows; const geo = new THREE.PlaneGeometry(W, D, COLS - 1, ROWS - 1); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, h = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) { h[i] = g[i]; pos.setY(i, g[i] * AMP); }
+  geo.setAttribute('h', new THREE.BufferAttribute(h, 1)); geo.computeVertexNormals();
+  mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
+}
+// Month and hour labels, placed by projecting field points each frame.
+for (let m = 0; m < 12; m++) { const e = document.createElement('div'); e.className = 'lab'; e.textContent = MONTHS[m]; document.body.appendChild(e); labs.push([e, -W / 2, () => rowOf(MON_START[m] * 24 + 12)]); }
+['midnight', '6 am', 'noon', '6 pm'].forEach((t, i) => { const e = document.createElement('div'); e.className = 'lab top'; e.textContent = t; document.body.appendChild(e); labs.push([e, -W / 2 + (W * i) / 4, () => -1.5, true]); });
+const zOf = (row) => -D / 2 + (D * row) / (ROWS - 1), v3 = new THREE.Vector3();
+function resize() {
+  const w = innerWidth, hh = innerHeight; renderer.setSize(w, hh); cam.aspect = w / hh; cam.updateProjectionMatrix();
+  D = Math.max(0.9, Math.min(2.6, (hh / w) * 1.25)); build();
+}
+let drag = null, moved = 0;
+addEventListener('pointerdown', (e) => { drag = e.clientY; moved = 0; });
+addEventListener('pointermove', (e) => { if (drag == null) return; moved += Math.abs(e.clientY - drag); tilt = Math.max(0, Math.min(1.05, tilt + (e.clientY - drag) * 0.004)); drag = e.clientY; });
+addEventListener('pointerup', () => { if (moved < 6) { sweep = !sweep; sweepT0 = performance.now(); } drag = null; });
+const ui = chrome({ onPick: (v) => { id = v; build(); } }); ui.set(id); rowMode(build);
+addEventListener('resize', resize); resize();
+function frame(now) {
+  const n = nowAt(id);
+  let L = lightNow(id);
+  if (sweep) { const s = ((now - sweepT0) / 12000) % 1, ms = Date.UTC(2027, 0, 1) + (n.day + s) * 86400e3 - Math.round(tide(id).lng / 15) * 3600e3; L = lightNow(id, ms); }
+  const a = L.alt * Math.PI / 180, z = L.az * Math.PI / 180;
+  U.uLight.value.set(Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a)); U.uWarm.value = L.warm; U.uDay.value = L.day ? 1 : 0;
+  document.body.classList.toggle('day', L.day);
+  const hy = n.day * 24 + n.hour; U.uNowZ.value = zOf(rowOf(hy)); U.uNowX.value = -W / 2 + W * colOf(hy);
+  // Camera: straight down at tilt 0, leaning back as you drag; fit the field to the screen.
+  const fit = Math.max(D, W / cam.aspect) * 0.62 / Math.tan((cam.fov * Math.PI) / 360), r = fit * (1 + tilt * 0.25);
+  cam.position.set(0, Math.cos(tilt) * r, Math.sin(tilt) * r); cam.up.set(0, 0, -1); if (tilt > 0.01) cam.up.set(0, 1, 0); cam.lookAt(0, 0, tilt * 0.08);
+  renderer.render(scene, cam);
+  for (const [e, x, row, clockOnly] of labs) { e.style.display = clockOnly && ROW_H !== 24 ? 'none' : ''; v3.set(x, 0, zOf(row())).project(cam); e.style.left = ((v3.x + 1) / 2) * innerWidth + 'px'; e.style.top = ((1 - v3.y) / 2) * innerHeight + 'px'; }
+  ui.read(readout(id, n) + (sweep ? '   light: sweeping a day' : ''));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

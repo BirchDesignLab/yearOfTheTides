@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch 11: the year in cut paper</title>
+<link rel="stylesheet" href="field.css">
+<style>
+  body { background: radial-gradient(110% 80% at 50% 10%, #3a342d 0%, #1e1a16 60%, #110f0d 100%); color: #efe8da; }
+  body.night { background: radial-gradient(110% 80% at 50% 10%, #1f2733 0%, #10151c 60%, #080a0e 100%); }
+  .f-place { background: #2a2520cc; color: inherit; border: 1px solid #ffffff22; }
+  .lab { position: fixed; font: italic 11px Georgia, serif; opacity: .6; pointer-events: none; transform: translate(-100%, -50%); padding-right: 10px; }
+</style>
+<body>
+<script src="vendor/three.min.js"></script><script src="lib.js"></script><script src="field.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+// The year as a stack of cut paper: one sheet per day (or moon day), its top edge cut to that day's
+// tide. Lit by the real sun (a cool low light at night); each sheet throws its shadow on the ones behind.
+// Seen from the front it reads like the poster. Drag to look around.
+const COLS = 97, W = 1, DZ = 1.25, AMP = 0.055, BASE = 0.02, K = 48;
+let id = '8443970', rows = 0, gap = 0, hgt = null, geo = null, mesh = null, yaw = 0, pitch = 0.42, lastAlt = -1;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
+const U = { uLight: { value: new THREE.Color(1, 0.95, 0.86) }, uAmb: { value: 0.32 }, uNow: { value: 0 }, uRows: { value: 1 } };
+const mat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
+  vertexShader: `attribute float aTop, aShade, aRow; varying float vY, vTop, vShade, vRow, vZ;
+    void main(){ vY=position.y; vTop=aTop; vShade=aShade; vRow=aRow; vec4 mv=modelViewMatrix*vec4(position,1.); vZ=-mv.z; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform vec3 uLight; uniform float uAmb, uNow, uRows; varying float vY, vTop, vShade, vRow, vZ;
+    float h(float n){ return fract(sin(n*91.7)*43758.5); }
+    void main(){
+      float lit = smoothstep(vShade-.0025, vShade+.0025, vY);          // above the shadow line of the sheets in front
+      float rim = smoothstep(vTop-.0016, vTop, vY);                      // the cut edge catches the light
+      float depth = clamp((vTop - vY) / .03, 0., 1.);                     // lower on the sheet, more enclosed
+      vec3 paper = vec3(.95,.93,.88) * (.96 + .05*h(floor(vRow)));
+      vec3 col = paper * (uAmb*(1.-.6*depth) + uLight*lit*(.7 + .35*rim)*(1.-.25*depth));
+      float now = 1. - smoothstep(0., .9, abs(vRow - uNow));
+      col = mix(col, vec3(1.,.78,.38)*(uAmb+uLight*lit), now*.85);
+      gl_FragColor = vec4(col, 1.); }` });
+// Each sheet: a strip of COLS columns, top vertex at the cut height, bottom at 0.
+function build() {
+  if (mesh) { scene.remove(mesh); geo.dispose(); }
+  const f = grid(id, COLS); rows = f.rows; gap = DZ / rows; U.uRows.value = rows; hgt = f.g;
+  const n = rows * COLS * 2, pos = new Float32Array(n * 3), top = new Float32Array(n), shade = new Float32Array(n), row = new Float32Array(n), idx = [];
+  for (let d = 0; d < rows; d++) for (let c = 0; c < COLS; c++) {
+    const i = (d * COLS + c) * 2, x = -W / 2 + (W * c) / (COLS - 1), z = -DZ / 2 + d * gap, t = BASE + hgt[d * COLS + c] * AMP;
+    pos.set([x, t, z, x, 0, z], i * 3); top[i] = top[i + 1] = t; row[i] = row[i + 1] = d;
+    if (c < COLS - 1) { const a = i, b = i + 1, e = i + 2, g2 = i + 3; idx.push(a, b, e, e, b, g2); }
+  }
+  geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aTop', new THREE.BufferAttribute(top, 1));
+  geo.setAttribute('aShade', new THREE.BufferAttribute(shade, 1)); geo.setAttribute('aRow', new THREE.BufferAttribute(row, 1)); geo.setIndex(idx);
+  mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mesh); lastAlt = -1;
+}
+// Shadow line on each sheet: the highest point the light still can't reach past the sheets in front of it.
+function shadows(alt) {
+  const s = geo.attributes.aShade.array, drop = gap * Math.tan(Math.max(4, Math.min(80, alt)) * Math.PI / 180);
+  for (let d = 0; d < rows; d++) for (let c = 0; c < COLS; c++) {
+    let m = 0; for (let j = 1; j <= K && d + j < rows; j++) m = Math.max(m, BASE + hgt[(d + j) * COLS + c] * AMP - j * drop);
+    s[(d * COLS + c) * 2] = s[(d * COLS + c) * 2 + 1] = m;
+  }
+  geo.attributes.aShade.needsUpdate = true;
+}
+const labs = MONTHS.map((m) => { const e = document.createElement('div'); e.className = 'lab'; e.textContent = m; document.body.appendChild(e); return e; });
+const v3 = new THREE.Vector3();
+function resize() { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+let drag = null;
+addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; });
+addEventListener('pointermove', (e) => { if (!drag) return; yaw = Math.max(-1.2, Math.min(1.2, yaw - (e.clientX - drag[0]) * 0.004)); pitch = Math.max(0.08, Math.min(1.3, pitch + (e.clientY - drag[1]) * 0.003)); drag = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { drag = null; });
+const ui = chrome({ onPick: (v) => { id = v; build(); } }); ui.set(id); rowMode(build);
+addEventListener('resize', resize); resize(); build();
+function frame(now) {
+  const n = nowAt(id), L = lightNow(id);
+  const rake = Math.min(L.alt, 22); // spike choice: keep the light raking so the cut edges always throw shadows
+  if (Math.abs(rake - lastAlt) > 0.5) { shadows(rake); lastAlt = rake; }
+  document.body.classList.toggle('night', !L.day);
+  U.uLight.value.setRGB(...(L.day ? [1.05 - 0.05 * L.warm, 0.97 - 0.2 * L.warm, 0.88 - 0.38 * L.warm] : [0.55, 0.64, 0.82]));
+  U.uAmb.value = L.day ? 0.3 : 0.16; U.uNow.value = rowOf(n.day * 24 + n.hour);
+  const r = (cam.aspect < 0.8 ? 3.1 : 2.15) * (1 + 0.15 * Math.sin(now / 9000) * 0), dz = Math.cos(pitch) * r;
+  cam.position.set(Math.sin(yaw) * dz, Math.sin(pitch) * r, Math.cos(yaw) * dz); cam.lookAt(0, 0.01, 0);
+  renderer.render(scene, cam);
+  labs.forEach((e, m) => { const d = rowOf(MON_START[m] * 24 + 12); v3.set(-W / 2, BASE + AMP * 0.5, -DZ / 2 + d * gap).project(cam); e.style.left = ((v3.x + 1) / 2) * innerWidth + 'px'; e.style.top = ((1 - v3.y) / 2) * innerHeight + 'px'; });
+  ui.read(readout(id, n));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
