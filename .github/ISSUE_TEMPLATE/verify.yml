@@ -1,0 +1,17 @@
+name: Verify
+description: Something written down or built that has not been checked yet.
+labels: [verify]
+projects: ["BirchDesignLab/5"]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: What is unchecked
+      description: The claim or behaviour, and where it lives (file, issue, PR).
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes:
+      label: How to check it
+      description: Steps, the device or data needed, and what counts as passing.
+    validations: { required: true }

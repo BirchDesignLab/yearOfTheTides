@@ -1,0 +1,27 @@
+name: Ruling
+description: A decision only the developer can make.
+title: "Ruling: "
+labels: [ruling]
+projects: ["BirchDesignLab/5"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+      description: One question, said plainly.
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Each option with what it costs and what it adds to upkeep. Mark a recommendation if there is one.
+      value: |
+        (a)
+        (b)
+    validations: { required: true }
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Near flood, surge, warning or safety?
+      options:
+        - label: "Yes: this edges toward safety talk and needs extra care"
