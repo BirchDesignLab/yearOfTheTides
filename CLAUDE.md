@@ -14,14 +14,15 @@ One view: you stand in the water at this moment under the real sky, lift the cam
 - App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/
 - Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
 - Tests: `node --test`
-- Public copy check: `node scripts/check-copy.mjs app` (exits 1 on a hit; the private word list is local only)
-- CI (`.github/workflows/ci.yml`, GitHub Actions) runs a syntax check, the tests and the em dash part of the copy check on every PR and on `main`.
+- Public copy check: `node scripts/check-copy.mjs app README.md` (exits 1 on a hit; the private word list is local only)
+- CI (`.github/workflows/ci.yml`, GitHub Actions) runs a syntax check, the tests and the em dash part of the copy check on every PR and on `main`. The radar plugin reports results; do not poll.
 
 ## Layout
 
 - `app/` the site. No build step: plain ES modules, libraries vendored in `app/vendor/` (three r128, astronomy-engine 2.1.19, neaps tide-predictor 0.11.0, all MIT).
 - `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `print.js` poster. `about.js` About panel copy. `sky.js` sun and moon. `stage.js` shared 3D. `view.js` the view. `picker.js` place picker.
 - `app/data/stations.json` is built by `scripts/build-stations.mjs`, `app/data/harmonics.json` by `scripts/build-harmonics.mjs` (slow, resumable). Rerun only if NOAA adds stations or revises constants.
+- `README.md` public overview; keep it in step when features, commands or layout change. It follows the public copy rules.
 - `scripts/` every one-off script, committed. `sketches/` throwaway experiments.
 
 ## Rules
