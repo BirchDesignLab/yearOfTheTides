@@ -29,7 +29,7 @@ One view: you stand in the water at this moment under the real sky, lift the cam
 - **Nothing near flood, surge, warning or safety.** Predicted tides as a thing of beauty. If an idea edges that way, flag it and let the developer rule.
 - **Phone.** Must hold up on a phone or fall back to something that still looks good. Do not assume a strong graphics card.
 - **Public copy** (anything in `app/`): predictions, not measurements; wind moves the water too. Not for navigation. Say when heights are exaggerated. Credit NOAA with station id and fetch date. No em dashes. No individual named. Run the copy check.
-- **Changes go through pull requests.** Branch off `main`, push the branch, open a PR; never push to `main` directly. Nothing public without the developer's yes.
+- **Changes go through pull requests.** Branch off `main`, push the branch, open a PR; never push to `main` directly. The developer approves and merges every PR; never merge one yourself. Nothing public without the developer's yes.
 - **Nothing personal in the repo.** Decisions, handoffs and notes go in local `docs/`, not in tracked files or issues. Commit with the GitHub noreply email (set in this repo's git config).
 - Record the developer's decisions in `docs/decisions.md` in their words; mark a session's reading as such. Verify before writing a claim down; mark what was not verified.
 - Subagents: always give a model; cheap tiers for lookups.
