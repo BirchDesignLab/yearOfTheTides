@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch 10: the year as a sun print</title>
+<link rel="stylesheet" href="field.css">
+<style>
+  body { background: #ece6d8; color: #1c2a3d; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; transition: filter 3.2s ease-out, opacity 1.2s; }
+  #c.raw { filter: sepia(1) saturate(1.6) hue-rotate(28deg) brightness(1.35) contrast(.55); }
+  .f-place { background: #f4efe3; color: inherit; border: 1px solid #1c2a3d33; }
+  .f-mode { border-color: #1c2a3d55; }
+</style>
+<body>
+<canvas id="c" class="raw"></canvas>
+<script src="lib.js"></script><script src="field.js"></script><script>document.write(DATA_TAGS)</script>
+<script>
+// The year as a cyanotype: a sheet of paper coated by hand, exposed to a year of water.
+// High water prints pale, low water prints deep Prussian blue. Rows are days (or moon days), hours across.
+// The print develops when it opens. Gold marks now. Tap a row to read that day.
+let id = '8443970', field = null, box = null, pick = null;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+// Cheap value noise for paper fibre, blotchy coating and the brushed edge.
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+const fbm = (x, y) => vnoise(x, y) * 0.55 + vnoise(x * 2.1, y * 2.1) * 0.3 + vnoise(x * 4.3, y * 4.3) * 0.15;
+const PAPER = [236, 230, 216], DEEP = [10, 30, 74], MID = [36, 82, 142], PALE = [234, 239, 240];
+function tone(t) { // 0 = low water (deep blue), 1 = high water (pale)
+  t = Math.min(1, Math.max(0, (t - 0.12) / 0.8)); t = t * t * (3 - 2 * t);
+  if (t < 0.55) { const f = t / 0.55; return [DEEP[0] + (MID[0] - DEEP[0]) * f, DEEP[1] + (MID[1] - DEEP[1]) * f, DEEP[2] + (MID[2] - DEEP[2]) * f]; }
+  const f = Math.pow((t - 0.55) / 0.45, 1.4); return [MID[0] + (PALE[0] - MID[0]) * f, MID[1] + (PALE[1] - MID[1]) * f, MID[2] + (PALE[2] - MID[2]) * f];
+}
+function render() {
+  const dpr = Math.min(devicePixelRatio, 1.5), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  cv.width = W; cv.height = H; field = grid(id, 96);
+  const phone = innerWidth < 600, mx = (phone ? 0.09 : 0.16) * W, top = (phone ? 0.11 : 0.12) * H, bot = (phone ? 0.13 : 0.1) * H;
+  box = { x0: mx, x1: W - mx * (phone ? 1 : 0.85), y0: top, y1: H - bot, dpr };
+  const img = g.createImageData(W, H), px = img.data, { g: hv, cols, rows } = field, bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, fib = fbm(x * 0.9, y * 0.06) * 0.6 + hash(x, y) * 0.4;
+    let r = PAPER[0] - 10 * fib, gg = PAPER[1] - 10 * fib, b = PAPER[2] - 12 * fib;
+    // Brushed coating: the edge wanders, thins in streaks along the brush direction.
+    const u = (x - box.x0) / bw, v = (y - box.y0) / bh, edge = 0.012 + 0.018 * fbm(y * 0.02, 3.1) , edgeV = 0.01 + 0.02 * fbm(x * 0.015, 7.7);
+    const inside = Math.min(u, 1 - u) / edge, insideV = Math.min(v, 1 - v) / edgeV, cover = Math.max(0, Math.min(1, Math.min(inside, insideV) + (fbm(x * 0.05, y * 0.003) - 0.5) * 1.4));
+    if (cover > 0) {
+      const fx = Math.min(cols - 1.001, Math.max(0, u * (cols - 1))), fy = Math.min(rows - 1.001, Math.max(0, v * (rows - 1))), cx = Math.floor(fx), cy = Math.floor(fy), ax = fx - cx, ay = fy - cy;
+      const h00 = hv[cy * cols + cx], h10 = hv[cy * cols + cx + 1], h01 = hv[(cy + 1) * cols + cx], h11 = hv[(cy + 1) * cols + cx + 1];
+      let t = (h00 * (1 - ax) + h10 * ax) * (1 - ay) + (h01 * (1 - ax) + h11 * ax) * ay;
+      t = t * 0.9 + 0.1 * (fbm(x * 0.012, y * 0.012) - 0.5) + (hash(x + 7, y) - 0.5) * 0.05; // uneven exposure and grain
+      const c = tone(t), k = cover * (0.88 + 0.12 * fib);
+      r = r + (c[0] - r) * k; gg = gg + (c[1] - gg) * k; b = b + (c[2] - b) * k;
+    }
+    px[i] = r; px[i + 1] = gg; px[i + 2] = b; px[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // Pencil notes in the margin: months, hours, place.
+  g.fillStyle = '#2a3446'; g.globalAlpha = 0.62; g.textBaseline = 'middle';
+  const fs = Math.round((phone ? 10 : 12) * dpr); g.font = `italic ${fs}px Georgia, serif`; g.textAlign = 'right';
+  MONTHS.forEach((m, k) => g.fillText(m, box.x0 - 10 * dpr, box.y0 + (rowOf(MON_START[k] * 24 + 12) / (rows - 1)) * bh));
+  g.textAlign = 'center';
+  (ROW_H === 24 ? ['midnight', '6 am', 'noon', '6 pm', 'midnight'] : ['one turn of the moon', '', '', '', '']).forEach((l, k) => { if (l) g.fillText(l, ROW_H === 24 ? box.x0 + (bw * k) / 4 : box.x0 + bw / 2, box.y0 - 14 * dpr); });
+  const t = tide(id); g.textAlign = 'left'; g.globalAlpha = 0.75; g.font = `italic ${Math.round((phone ? 12 : 15) * dpr)}px Georgia, serif`;
+  g.fillText(`${t.name}${t.state ? ', ' + t.state : ''}, ${t.year}. One row a ${ROW_H === 24 ? 'day' : 'moon day'}. Pale is high water.`, box.x0, box.y1 + 22 * dpr);
+  g.globalAlpha = 1;
+  base = g.getImageData(0, 0, W, H);
+}
+let base = null;
+function overlay() {
+  if (!base) return; g.putImageData(base, 0, 0);
+  const n = nowAt(id), hy = n.day * 24 + n.hour, { rows } = field, bw = box.x1 - box.x0, bh = box.y1 - box.y0, d = box.dpr;
+  const y = box.y0 + (rowOf(hy) / (rows - 1)) * bh, x = box.x0 + colOf(hy) * bw;
+  g.strokeStyle = '#e8b44c'; g.lineWidth = 1.2 * d; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(box.x0 - 6 * d, y); g.lineTo(box.x0 - 1 * d, y); g.moveTo(box.x1 + 1 * d, y); g.lineTo(box.x1 + 6 * d, y); g.stroke();
+  g.beginPath(); g.arc(x, y, 4.5 * d, 0, 7); g.lineWidth = 1.6 * d; g.stroke();
+  if (pick != null) { const py = box.y0 + (pick / (rows - 1)) * bh; g.globalAlpha = 0.55; g.strokeStyle = '#fff'; g.lineWidth = 1 * d; g.strokeRect(box.x0, py - 1.5 * d, bw, 3 * d); }
+  g.globalAlpha = 1;
+}
+cv.addEventListener('pointerdown', (e) => {
+  const d = box.dpr, v = (e.clientY * d - box.y0) / (box.y1 - box.y0); if (v < 0 || v > 1) { pick = null; return; }
+  pick = Math.round(v * (field.rows - 1)); const hy = pick * ROW_H, dt = dateOf(2027, hy), s = norm(id), t = tide(id);
+  let lo = 1, hi = 0; for (let k = 0; k < ROW_H; k++) { const val = sample(s, Math.min(8759, hy + k)); lo = Math.min(lo, val); hi = Math.max(hi, val); }
+  ui.read(`${fmtDate(dt)}: range ${((hi - lo) * (t.max - t.min)).toFixed(1)} ft`);
+});
+const ui = chrome({ onPick: (v) => { id = v; develop(); } }); ui.set(id); rowMode(() => develop());
+function develop() { cv.classList.add('raw'); requestAnimationFrame(() => { render(); overlay(); setTimeout(() => cv.classList.remove('raw'), 60); }); }
+let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(develop, 200); });
+develop();
+setInterval(() => { overlay(); if (pick == null) ui.read(readout(id)); }, 1000);
+</script>
