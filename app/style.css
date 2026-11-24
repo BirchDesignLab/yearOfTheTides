@@ -80,3 +80,5 @@ button.chip:hover, .year button:hover { border-color: var(--ink-soft); }
 .about-panel p { margin: 0 0 10px; }
 .about-close { position: absolute; right: 18px; top: 18px; }
 @media print { .about-panel { display: none !important; } }
+
+@media (max-width: 370px) { .controls { flex-wrap: wrap; } .chip { padding: 0 9px; } .year button { width: 30px; } }

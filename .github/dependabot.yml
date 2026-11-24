@@ -1,0 +1,13 @@
+# Keeps the GitHub Actions versions in ci.yml current, so CI does not break when GitHub retires an old
+# version. One grouped pull request a month at most; the developer merges it like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"

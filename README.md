@@ -1,5 +1,7 @@
 # A Year of Tides
 
+[![CI](https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml/badge.svg)](https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml)
+
 A year of predicted tides at a place you choose, printed as a sun print. A static site with no build step, no server and no keys.
 
 Working name. MVP stage: it works, it is not polished.
@@ -30,7 +32,16 @@ Open http://localhost:5174/
 | Public copy check (em dashes) | `node scripts/check-copy.mjs app README.md` |
 | Early sketches | `node scripts/serve.mjs sketches 5173` |
 
-CI (GitHub Actions) runs a syntax check, the tests and the copy check on every pull request.
+CI (GitHub Actions) runs four checks side by side on every pull request, each with its own section on the run's summary page:
+
+| Check | What it proves |
+|---|---|
+| Code and copy | Every file parses, the unit tests pass, no em dashes in public copy. |
+| Tide accuracy | Tides computed here stay within limits of NOAA's own predictions at seven stations over a year (`scripts/ci/accuracy.mjs`). |
+| Phone budget | What a phone downloads on first load stays under 450 KB gzipped (`scripts/ci/budget.mjs`). |
+| Real page in Chrome | Headless Chrome opens the site at desktop and true phone sizes: it prints, fits the screen, logs no errors, and a tapped row reads back its day. Screenshots are kept with the run (`scripts/ci/smoke.mjs`). |
+
+Each check runs locally with the same command, for example `node scripts/ci/smoke.mjs`.
 
 ## How it works
 

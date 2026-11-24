@@ -15,7 +15,7 @@ The year as a sun print (developer's pick after a critique and a three-material 
 - Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
 - Tests: `node --test`
 - Public copy check: `node scripts/check-copy.mjs app README.md` (exits 1 on a hit; the private word list is local only)
-- CI (`.github/workflows/ci.yml`, GitHub Actions) runs a syntax check, the tests and the em dash part of the copy check on every PR and on `main`. The radar plugin reports results; do not poll.
+- CI (`.github/workflows/ci.yml`): four parallel jobs on every PR and on `main`: code and copy, tide accuracy vs NOAA (`scripts/ci/accuracy.mjs`), phone budget (`scripts/ci/budget.mjs`), real page in headless Chrome over DevTools (`scripts/ci/smoke.mjs`, screenshots as an artifact). Each runs locally with the same command. Dependabot bumps action versions monthly. The radar plugin reports results; do not poll.
 
 ## Layout
 
