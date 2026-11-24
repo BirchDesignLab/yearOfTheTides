@@ -14,7 +14,8 @@ One view: you stand in the water at this moment under the real sky, lift the cam
 - App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/
 - Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
 - Tests: `node --test`
-- Public copy check: `node scripts/check-copy.mjs app`
+- Public copy check: `node scripts/check-copy.mjs app` (exits 1 on a hit; the private word list is local only)
+- CI (`.github/workflows/ci.yml`, GitHub Actions) runs a syntax check, the tests and the em dash part of the copy check on every PR and on `main`.
 
 ## Layout
 
