@@ -1,4 +1,4 @@
-// A Year of Tides: a year of predicted tides at one place, printed as a sun print.
+// Year of the Tides: a year of predicted tides at one place, printed as a sun print.
 // Loads a place and a year, lays the year out as rows (moon days or clock days), prints it, marks now,
 // and lets a row be picked (tap, drag, or the arrow keys) to read that day.
 import { loadStations, loadHarmonics, loadSpan, wallOffset, isDaylight } from './data.js';
@@ -232,7 +232,7 @@ let loads = 0;
 async function load(station, year, note = '') {
   const my = ++loads, newPlace = state.station?.id !== station.id || !state.series;
   Object.assign(state, { station, year }); syncControls(); busy(true); setUrl();
-  $('#name').textContent = name(station); document.title = `${name(station)} · A Year of Tides`;
+  $('#name').textContent = name(station); document.title = `${name(station)} · Year of the Tides`;
   if (newPlace) { state.series = null; state.now = null; $('#read').textContent = ''; drawUnexposed(); readDay(); }
   // Loading words only if the wait is long enough to notice (a computed year takes a moment; a NOAA call can take seconds).
   const words = setTimeout(() => { if (my === loads) status(`${newPlace ? 'Coating the paper' : 'Printing ' + year} for ${name(station)}`); }, state.printed ? 300 : 0);

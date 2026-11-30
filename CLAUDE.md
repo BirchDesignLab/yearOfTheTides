@@ -1,4 +1,4 @@
-# A Year of Tides
+# Year of the Tides
 
 A year of predicted tides at a place you choose, printed as a sun print. Static site, free to run.
 Repo: https://github.com/BirchDesignLab/yearOfTheTides (public, MIT, branch `main`). Open work is tracked as GitHub issues on the project board (also public).

@@ -19,7 +19,7 @@ export function makeAbout() {
         : `The tide heights are NOAA CO-OPS predictions for station ${s.id} (${place}), fetched ${day(cur.fetched)}. This page has no harmonic constants for this station, so it asks NOAA for its predictions instead of computing them.`;
       el.innerHTML = `<article>
         <div class="about-bar"><button class="panel-btn" data-a="close">Close</button></div>
-        <h2 id="about-title">A Year of Tides</h2>
+        <h2 id="about-title">Year of the Tides</h2>
         <p>A year of predicted tides at a place you choose, printed the way a cyanotype is: paper coated by hand and left to the light. Here the light is the water. Where the tide stands high the paper stays pale; where it falls away the paper prints deep blue.</p>
         <h3>How to read it</h3>
         <p>Each row is one day, January at the top. Across a row runs the water through that day.</p>

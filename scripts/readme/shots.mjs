@@ -143,7 +143,7 @@ try {
   const NARROW = { w: 380, h: 1000, dpr: 1 }, three = ['eastport', 'stlouis', 'anchorage'], strips = [];
   for (const k of three) strips.push(await crop(`social-${k}`, url(k), NARROW, { l: 6, t: 6, r: 6, b: 10 }));
   await compose('social-preview.png', { w: 1280, h: 640 }, `<div style="display:flex;height:640px;align-items:center;justify-content:center;gap:44px">
-    <div style="flex:0 0 440px"><div style="font-size:56px;line-height:1.05;white-space:nowrap">A Year of Tides</div>
+    <div style="flex:0 0 440px"><div style="font-size:56px;line-height:1.05;white-space:nowrap">Year of the Tides</div>
       <p style="font-size:23px;line-height:1.45;margin:22px 0 0;color:${SOFT}">A year of predicted tides at a place you choose, printed as a sun print.</p>
       <p style="font-size:17px;font-style:italic;margin:30px 0 0;color:${SOFT}">Pale is high water.<br>${three.map((k) => P[k].label.split(',')[0]).join(', ')}, ${YEAR}</p></div>
     <div style="display:flex;gap:16px;height:500px">${strips.map((s) => `<img class="fade" src="${dataUrl(s)}" style="height:100%;width:auto">`).join('')}</div></div>`, 'png');
