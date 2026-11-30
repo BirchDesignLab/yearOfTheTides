@@ -41,7 +41,7 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 - **Tap a row** to lift that day off the print as a line, with its highs and lows and their times. Drag to move through the days, or focus the print and step with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> (<kbd>Esc</kbd> puts the day back).
 - **The controls** are written in the margin under the print like pencil notes on a signed print: rows at left, the year in the middle, poster and about at right. The place's name at the top opens the picker.
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
-- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them.
+- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them. Each place in the list, and the one under the pointer on the map, shows a small swatch of its predicted tide: the coming season in moon-day rows, worked out from just its four main tidal constituents and printed to its own range, with a few words for its kind (two tides a day, two uneven tides a day, mostly one tide a day, one tide a day). A place with no harmonic constants on file shows none.
 - **Poster**: the sun print itself on an 18 x 24 in sheet, the place shown as its title, any year from 1900 to 2100, rows as the page shows them. Made on click by the same shader, offscreen. Saved as a PNG (2700 x 3600, 150 dpi; a little smaller on a phone), as an SVG with the type in vector and the face inside the file, or printed.
 - **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
 
@@ -99,7 +99,7 @@ Each check runs locally with the same command, for example `node scripts/ci/smok
 | Path | What |
 |---|---|
 | `app/` | The site. Plain ES modules. |
-| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `print.js` poster (loaded on click), `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
+| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `swatch.js` its tide swatches, `print.js` poster (loaded on click), `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
 | `app/data/` | `stations.json` and `harmonics.json`, built by the scripts below |
 | `app/vendor/` | Vendored libraries, and the typeface in `fonts/` |
 | `scripts/` | Data builds, probes and one-off scripts, all kept |
