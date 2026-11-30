@@ -123,7 +123,17 @@ export function makePicker(stationsReady, onPick) {
     list.replaceChildren(frag);
   }
   function choose(s, why = '') { panel.close(); onPick(s, why); }
-  input.addEventListener('input', () => { fill(); draw(); });
+  // The view: the place showing, close up; or, while searching, the matches framed (one match, close up; many, the
+  // stretch of coast they share). No matches on the map: the view stays where it was.
+  function home() { if (current && onMap(current)) { zoom = 6; cx = nx(current); cy = ny(current); } else { zoom = 1; cx = cy = 0.5; } }
+  function frame(set) {
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0, n = 0;
+    for (const s of set) { if (!onMap(s)) continue; const x = nx(s), y = ny(s); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); n++; }
+    if (!n || !cw) return; const base = Math.min(cw, ch * AR), pad = 0.03;
+    zoom = Math.min(8, Math.max(1, Math.min(cw / ((x1 - x0 + 2 * pad) * base), ch / ((y1 - y0 + 2 * pad) * base / AR))));
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; if (zoom === 1) cx = cy = 0.5;
+  }
+  input.addEventListener('input', () => { fill(); if (matches) frame(matches); else home(); draw(); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim() && rows.length) { e.preventDefault(); choose(rows[0]); } });
   el.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'close') panel.close(); if (a === 'in') zoomAt(1.6); if (a === 'out') zoomAt(1 / 1.6);
@@ -136,7 +146,7 @@ export function makePicker(stationsReady, onPick) {
   return {
     open(cur) {
       coat(); current = cur; input.value = ''; matches = null; hover = null; showTip(null);
-      if (cur && onMap(cur)) { zoom = 6; cx = nx(cur); cy = ny(cur); } else { zoom = 1; cx = cy = 0.5; }
+      home();
       // A phone keeps its keyboard down until asked, so the map is seen first; elsewhere typing starts at once.
       panel.open(matchMedia('(pointer: coarse)').matches ? el.querySelector('[data-a=close]') : input); fill(); draw();
     },

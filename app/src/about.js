@@ -24,7 +24,7 @@ export function makeAbout() {
         <h3>How to read it</h3>
         <p>Each row is one day, January at the top. Across a row runs the water through that day.</p>
         <p>${moonRows ? "Rows are <b>moon days</b> now: 24 hours and 50 minutes, the time the moon takes to come round to the same place in the sky. The tide keeps the moon's time, so its highs hold their place from row to row. Where the sea rises twice a day they stack into pale columns; where it rises once they gather into pale bands. Either way they swell and fade about twice a month, as the sun and moon line up and part and as the moon swings north and south." : "Rows are <b>clock days</b> now: midnight to midnight, in standard time all year so no row is torn by the change to daylight time. The tide keeps the moon's time, not the clock's, so its highs come about 50 minutes later each day and the year reads as fine slanting lines."}</p>
-        <p>The switch under the print, or the M key, changes between them. The moons down the right margin sit at the rows where they fall.</p>
+        <p>Tap moon days or clock days under the print, or press M, to change between them. The moons down the right margin sit at the rows where they fall.</p>
         <p>The gold ring is now. Tap any row to lift that day off the print as a line, with its highs and lows; drag to move through the days. With a keyboard, the up and down arrows step through the rows and Escape puts the day back.</p>
         <h3>What it is not</h3>
         <p><b>These are predictions, not measurements.</b> They come from the pull of the moon and sun alone. Wind, weather and rivers move the real water too, sometimes more than the tide does.</p>

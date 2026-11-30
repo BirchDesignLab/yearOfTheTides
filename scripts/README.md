@@ -6,7 +6,7 @@ Every script this project has run is kept here, one-offs included, so that anyth
 
 | Script | What it does |
 |---|---|
-| `serve.mjs` | Tiny static server. `node scripts/serve.mjs app 5174` |
+| `serve.mjs` | Tiny static server. `node scripts/serve.mjs app 5174`; add `--lan` to open it from a phone on the same wifi. |
 | `check-copy.mjs` | Checks public copy for em dashes. `node scripts/check-copy.mjs app README.md` |
 
 ## Checks (the same ones CI runs)

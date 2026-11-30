@@ -68,6 +68,7 @@ Open http://localhost:5174/. A place and year can go in the address, for example
 | Tests | `node --test` |
 | Public copy check (em dashes) | `node scripts/check-copy.mjs` |
 | Early sketches | `node scripts/serve.mjs sketches 5173` |
+| Try it on a phone on the same wifi (prints the address to open; serves the folder to that network while it runs) | `node scripts/serve.mjs app 5174 --lan` |
 | The pictures in this README, from the real page (needs Chrome) | `node scripts/readme/shots.mjs` |
 
 ## How it works

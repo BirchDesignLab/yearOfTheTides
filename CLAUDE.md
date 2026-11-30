@@ -13,7 +13,7 @@ The repo and board are public. The site is not hosted yet: where and when is the
 
 ## Run
 
-- App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/
+- App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/; add `--lan` to open it from a phone on the same wifi (#1)
 - Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
 - Tests: `node --test`
 - Public copy check: `node scripts/check-copy.mjs` (exits 1 on a hit; the private word list is local only, found through `COPY_WORD_LIST` or the sibling folder named in the script)
