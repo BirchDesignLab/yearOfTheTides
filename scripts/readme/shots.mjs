@@ -69,11 +69,10 @@ async function tab({ w, h, dpr = 1, mobile = false }, { q, html }) {
     let ready = false; for (let i = 0; i < 80 && !ready; i++) { await sleep(250); ready = await ev(`!!document.querySelector('#read')?.textContent.trim() && document.querySelector('#status').hidden`).catch(() => false); }
     if (!ready) throw new Error(`page did not load: ${q}`);
     await sleep(700);
-    // The sheet's box, worked out the same way main.js place() does it.
-    box = await ev(`(() => { const W = innerWidth, phone = W < 640;
-      const top = document.querySelector('.hud').getBoundingClientRect().bottom + (phone ? 26 : 34), bottom = document.querySelector('footer').getBoundingClientRect().top - 40;
-      const left = phone ? 40 : 76, right = phone ? 14 : 40, availW = W - left - right, w = Math.min(availW, (bottom - top) * 1.7), x0 = left + (availW - w) / 2;
-      return { x0, y0: top, x1: x0 + w, y1: bottom }; })()`);
+    // The sheet's box, as main.js place() last set it in the --sheet-* properties on :root.
+    box = await ev(`(() => { const v = (k) => parseFloat(document.documentElement.style.getPropertyValue('--sheet-' + k));
+      return { x0: v('x'), y0: v('y0'), x1: v('x') + v('w'), y1: v('y1') }; })()`);
+    if (!Object.values(box).every(Number.isFinite)) throw new Error(`no sheet box on the page: ${q}`);
   } else {
     const { frameTree } = await send('Page.getFrameTree', {}, s);
     await send('Page.setDocumentContent', { frameId: frameTree.frame.id, html }, s);
