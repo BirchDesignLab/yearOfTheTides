@@ -40,7 +40,7 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 - **Now** is a gold ring.
 - **Tap a row** to lift that day off the print as a line, with its highs and lows and their times. Drag to move through the days, or focus the print and step with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> (<kbd>Esc</kbd> puts the day back).
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
-- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station in the United States and its territories with a full tide curve that prints: 1,258 places.
+- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them.
 - **Poster**: the place shown, any year from 1900 to 2100, 18 x 24 in, saved as SVG or printed.
 - **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
 
