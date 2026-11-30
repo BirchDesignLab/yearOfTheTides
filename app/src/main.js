@@ -4,7 +4,6 @@
 import { loadStations, loadHarmonics, loadSpan, wallOffset, isDaylight } from './data.js';
 import { yearSpan, layout, fieldGrid, turns, clockAt, dayReading, rowClock, ft1, MOON_DAY_H, HOUR, DAY } from './field.js';
 import { makeSunPrint, COAT_INSET } from './sunprint.js';
-import { makePoster } from './print.js';
 import { makeAbout, day as isoDay } from './about.js';
 import { makePicker } from './picker.js';
 import { palette } from './palette.js';
@@ -258,11 +257,13 @@ const stationsReady = loadStations(); loadHarmonics(); // both downloads start t
 stationsReady.then((s) => { state.places = s.length; }).catch(() => {});
 syncControls();
 const picker = makePicker(stationsReady, (s, note) => { if (s.id !== state.station?.id || !state.series) load(s, state.year, note); else if (note) status(note, 'note'); });
-const about = makeAbout(), poster = makePoster({ loadSpan, moonQuarters: (a, b) => (sky ? sky.moonQuarters(a, b) : []) });
+const about = makeAbout();
+// The poster's code loads on the first click, so it never weighs on the first load.
+let poster = null; const posterReady = () => (poster ||= import('./print.js').then((m) => m.makePoster({ loadSpan, moonQuarters: async (a, b) => (await skyReady)?.moonQuarters(a, b) ?? [] })));
 const anyOpen = () => !!document.querySelector('dialog[open]');
 $('#place').onclick = () => picker.open(state.station);
 $('#about-btn').onclick = () => about.open(state.series, state.places, state.moonRows);
-$('#poster').onclick = () => { if (state.station) poster.open(state.station, state.year); };
+$('#poster').onclick = () => { if (state.station) posterReady().then((p) => p.open(state.station, state.year, state.moonRows), (err) => { console.error(err); poster = null; }); };
 const setRows = (moon) => {
   if (moon === state.moonRows) return; state.moonRows = moon; syncControls();
   if (state.station) setUrl(); if (state.series) relayout(false); else describe();

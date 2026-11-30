@@ -89,6 +89,10 @@ export function makeSunPrint(canvas) {
   gl.uniform1i(U('uH'), 0); gl.uniform1i(U('uH0'), 1);
   return {
     gpu: true,
+    // The largest side this device will draw, and the drawing buffer it actually gave (it may give less than asked).
+    max: Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)),
+    buffer: () => [gl.drawingBufferWidth, gl.drawingBufferHeight],
+    release() { for (const t of texs) gl.deleteTexture(t); gl.deleteProgram(prog); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     // grid from fieldGrid(), or null for a flat field (the coated sheet before any tide is known).
     setField(grid) {
       const g = grid || FLAT; cur = 1 - cur; dims[cur] = [g.cols, g.rows];
@@ -114,7 +118,7 @@ function fallback(canvas) {
     const f = Math.pow((t - 0.55) / 0.45, 1.4); return f < 0.5 ? lerp(MID, UPPER, f / 0.5) : lerp(UPPER, PAPER, (f - 0.5) / 0.5); };
   const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
   return {
-    gpu: false,
+    gpu: false, max: 8192, buffer: () => [canvas.width, canvas.height], release() {},
     setField(grid) {
       if (!grid) { ready = false; return; }
       small.width = grid.cols; small.height = grid.rows; const sg = small.getContext('2d'), img = sg.createImageData(grid.cols, grid.rows);
@@ -127,4 +131,19 @@ function fallback(canvas) {
       else { g.fillStyle = rgb(lerp(PAPER, COAT_RGB, 0.92)); g.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); }
     },
   };
+}
+
+// The print offscreen, fully developed and still, for the poster. Returns a 2D canvas holding it (the GPU's memory
+// handed back) and whether the GPU drew it. grid from fieldGrid(); w x h the pixels wanted, cut down to what the device
+// will draw; box the sheet in fractions {x0, y0, x1, y1}; ppu the paper-space scale per pixel, as dpr on the page.
+export function renderSunPrint(grid, w, h, box, ppu) {
+  const cv = document.createElement('canvas'), p = makeSunPrint(cv), fit = (k) => { cv.width = Math.floor(cv.width * k); cv.height = Math.floor(cv.height * k); };
+  cv.width = w; cv.height = h; fit(Math.min(1, p.max / Math.max(w, h)));
+  const [bw, bh] = p.buffer(); if (bw < cv.width || bh < cv.height) fit(Math.min(bw / cv.width, bh / cv.height));
+  const k = cv.width / w;
+  p.setField(grid); p.draw({ x0: box.x0 * cv.width, y0: box.y0 * cv.height, x1: box.x1 * cv.width, y1: box.y1 * cv.height }, 1, ppu * k, 1);
+  if (!p.gpu) return { canvas: cv, gpu: false };
+  const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; out.getContext('2d').drawImage(cv, 0, 0);
+  p.release(); cv.width = cv.height = 1;
+  return { canvas: out, gpu: true };
 }

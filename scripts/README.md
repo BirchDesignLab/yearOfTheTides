@@ -42,6 +42,7 @@ Kept as a record of how things were found out.
 | `tides/probe-year.mjs` | Does a real year of predicted tide have the two-week swell and flatten the idea assumed? Output in `tides/out/`. |
 | `tides/compare-harmonic.mjs` | Does the open tide predictor, fed NOAA's constants, reproduce NOAA's own predictions? |
 | `tides/fetch-station.mjs` | Fetches a year of hourly NOAA predictions per station for the sketches and the accuracy check (`sketches/data/`). |
+| `compare/portrait.mjs` | Would the desktop sheet read better portrait (3:4) than wide (capped at 1.7:1)? Shoots both side by side in headless Chrome, moon and clock days; `app/` is left untouched. |
 | `github/seed-issues.mjs` | Turned the open work into issues on the project board. |
 | `github/pivot-issues.mjs` | Brought the issues in line with the move to the sun print. |
 | `github/organize-board.mjs` | Set up the board: statuses, fields, milestones, views. |

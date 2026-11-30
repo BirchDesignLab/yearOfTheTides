@@ -173,11 +173,14 @@ dialog.panel[open] > * { animation: panel-rise 220ms cubic-bezier(.2, .7, .3, 1)
 .poster-head label { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 480px) {
   .poster-head { gap: 6px; flex-wrap: nowrap; } .poster-head button { padding: 0 8px; } .poster-head input { flex-basis: 76px; width: 76px; }
+  .poster-head .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* "PNG", still read as "Save PNG" */
   .poster-year { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .poster-note { position: absolute; left: 20px; bottom: calc(10px + var(--safe-b)); }
 }
+@media (max-width: 360px) { .poster[open] { padding-left: calc(12px + var(--safe-l)); padding-right: calc(12px + var(--safe-r)); } .poster-head { gap: 4px; } .poster-head button { padding: 0 6px; } .poster-head input { flex-basis: 64px; width: 64px; padding: 6px 8px; } }
 .poster-sheet { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; container-type: size; }
-.poster-sheet svg { display: block; aspect-ratio: 3 / 4; width: min(100cqw, 75cqh); height: auto; box-shadow: 0 6px 30px #1c2a3d33; }
+.poster-sheet svg { display: block; aspect-ratio: 3 / 4; width: min(100cqw, 75cqh); height: auto; box-shadow: 0 1px 2px #1c2a3d26, 0 8px 32px #1c2a3d2e; }
+.poster-sheet[aria-busy=true] svg { opacity: .55; transition: opacity .3s; }
 @media print {
   @page { size: 18in 24in; margin: 0; }
   body > *:not(.poster) { display: none !important; }
