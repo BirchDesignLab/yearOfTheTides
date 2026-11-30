@@ -30,7 +30,7 @@ The same year at six NOAA stations. Some coasts get two tides a day and print as
   <img src=".github/readme/rows.webp" width="840" alt="Eastport, 2027, twice. Left, in moon days: the highs stack into two wavering columns. Right, in clock days: the same highs become fine slanting bands.">
 </p>
 
-The tide follows the moon. By default each row is a moon day, 24 hours and 50 minutes, the time the moon takes to come back to the same place in the sky, so the highs stack into columns and you can see them swell and thin twice a month as the sun and moon pull together and apart. Switch to clock days (midnight to midnight, in standard time all year) and the same highs slip about 50 minutes later each day, so the year reads as slanting bands. The moon days | clock days switch or the <kbd>M</kbd> key changes between them.
+The tide follows the moon. By default each row is a moon day, 24 hours and 50 minutes, the time the moon takes to come back to the same place in the sky, so the highs stack into columns and you can see them swell and thin twice a month as the sun and moon pull together and apart. Switch to clock days (midnight to midnight, in standard time all year) and the same highs slip about 50 minutes later each day, so the year reads as slanting bands. The moon days / clock days note under the print (the one showing is circled) or the <kbd>M</kbd> key changes between them.
 
 ## Reading it
 
@@ -39,6 +39,7 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 - **The sheet** is the whole year. It develops from the yellow-green of unexposed cyanotype when it opens.
 - **Now** is a gold ring.
 - **Tap a row** to lift that day off the print as a line, with its highs and lows and their times. Drag to move through the days, or focus the print and step with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> (<kbd>Esc</kbd> puts the day back).
+- **The controls** are written in the margin under the print like pencil notes on a signed print: rows at left, the year in the middle, poster and about at right. The place's name at the top opens the picker.
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
 - **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them. Each place in the list, and the one under the pointer on the map, shows a small swatch of its predicted tide: the coming season in moon-day rows, worked out from just its four main tidal constituents and printed to its own range, with a few words for its kind (two tides a day, two uneven tides a day, mostly one tide a day, one tide a day). A place with no harmonic constants on file shows none.
 - **Poster**: the place shown, any year from 1900 to 2100, 18 x 24 in, saved as SVG or printed.
@@ -100,7 +101,7 @@ Each check runs locally with the same command, for example `node scripts/ci/smok
 | `app/` | The site. Plain ES modules. |
 | `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `swatch.js` its tide swatches, `print.js` poster, `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
 | `app/data/` | `stations.json` and `harmonics.json`, built by the scripts below |
-| `app/vendor/` | Vendored libraries |
+| `app/vendor/` | Vendored libraries, and the typeface in `fonts/` |
 | `scripts/` | Data builds, probes and one-off scripts, all kept |
 | `sketches/` | Early experiments, kept on purpose |
 | `tests/` | Node test runner tests |
@@ -126,7 +127,8 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 - Tide data and harmonic constants: NOAA Center for Operational Oceanographic Products and Services (CO-OPS). The About panel names the station and the date the data was fetched. This project is not a NOAA product and NOAA does not endorse it.
 - Sky reference values for tests: NASA JPL Horizons.
 - Libraries, all MIT: [astronomy-engine](https://github.com/cosinekitty/astronomy) 2.1.19, [neaps tide predictor](https://github.com/neaps/neaps) 0.11.0. The sketches also use [three.js](https://threejs.org/).
+- Typeface: [Gelasio](https://fonts.google.com/specimen/Gelasio), roman and italic, Latin subset, under the SIL Open Font License 1.1 (`app/vendor/fonts/gelasio/OFL.txt`).
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Vendored libraries keep their own MIT licences. NOAA data is a US government work.
+MIT, see [LICENSE](LICENSE). Vendored libraries keep their own MIT licences; the Gelasio typeface keeps its SIL Open Font License. NOAA data is a US government work.

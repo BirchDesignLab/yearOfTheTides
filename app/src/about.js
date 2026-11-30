@@ -36,7 +36,7 @@ export function makeAbout() {
         <p>The moon's phase is computed on your device and checked against NASA JPL Horizons. Times are the clock on the wall at the place shown; on clock days they keep standard time all year, to match the rows.</p>
         <h3>Credits</h3>
         <p>Tide data and harmonic constants: NOAA Center for Operational Oceanographic Products and Services (CO-OPS). This page is not a NOAA product and NOAA does not endorse it.</p>
-        <p>Open-source libraries, all under the MIT license: astronomy-engine for the moon, the neaps tide predictor for the tide arithmetic.</p>
+        <p>Open-source libraries, all under the MIT license: astronomy-engine for the moon, the neaps tide predictor for the tide arithmetic. The type is Gelasio, under the SIL Open Font License.</p>
       </article>`;
       panel.open(el.querySelector('[data-a=close]')); el.scrollTop = 0;
     },
