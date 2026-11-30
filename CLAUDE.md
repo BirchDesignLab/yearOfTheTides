@@ -23,7 +23,7 @@ The repo and board are public. The site is not hosted yet: where and when is the
 ## Layout
 
 - `app/` the site. No build step: plain ES modules, libraries vendored in `app/vendor/` (astronomy-engine 2.1.19, neaps tide-predictor 0.11.0, both MIT). The sketches vendor their own three.js.
-- `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `main.js` the page. `field.js` the year as rows (pure, tested). `sunprint.js` the WebGL print and its 2D fallback. `print.js` poster (still the ink-line SVG). `about.js` About panel copy. `sky.js` sun and moon. `picker.js` place picker.
+- `app/src/data.js` stations, tides computed from NOAA harmonic constants (NOAA call as fallback), daylight time. `main.js` the page. `field.js` the year as rows (pure, tested). `sunprint.js` the WebGL print and its 2D fallback. `print.js` poster (still the ink-line SVG). `about.js` About panel copy. `sky.js` sun and moon (loaded after the first paint). `picker.js` place picker. `panel.js` panels as native modal dialogs. `palette.js` reads the one palette from `style.css` `:root` for the canvas, shader, picker and poster.
 - `app/data/stations.json` is built by `scripts/build-stations.mjs`, `app/data/harmonics.json` by `scripts/build-harmonics.mjs` (slow, resumable). Rerun only if NOAA adds stations or revises constants.
 - `README.md` the public face; keep it in step when features, commands or layout change. Its images live in `.github/readme/`. `CONTRIBUTING.md` house rules for outside contributors. `scripts/README.md` and `sketches/README.md` index those folders; add a line when adding a script or sketch.
 - `scripts/` every one-off script, committed. `sketches/` throwaway experiments.
@@ -50,4 +50,4 @@ Project: https://github.com/users/BirchDesignLab/projects/5 (`gh project ... --o
 
 ## Known facts (checked 11-23-26)
 
-- NOAA CO-OPS: 3,502 prediction stations, 1,260 with full curves. No key. Browser calls allowed. Over a year of hourly values in one request.
+- NOAA CO-OPS: 3,502 prediction stations, 1,260 with full curves; the picker has 1,258 (two, 9450623 and 8764311, return no predictions; excluded in `scripts/build-stations.mjs`). No key. Browser calls allowed. Over a year of hourly values in one request.

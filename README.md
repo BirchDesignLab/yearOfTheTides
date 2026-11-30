@@ -30,7 +30,7 @@ The same year at six NOAA stations. Some coasts get two tides a day and print as
   <img src=".github/readme/rows.webp" width="840" alt="Eastport, 2027, twice. Left, in moon days: the highs stack into two wavering columns. Right, in clock days: the same highs become fine slanting bands.">
 </p>
 
-The tide follows the moon. By default each row is a moon day, 24 hours and 50 minutes, the time the moon takes to come back to the same place in the sky, so the highs stack into columns and you can see them swell and thin twice a month as the sun and moon pull together and apart. Switch to clock days (midnight to midnight, in standard time all year) and the same highs slip about 50 minutes later each day, so the year reads as slanting bands. The rows button or the <kbd>M</kbd> key switches between them.
+The tide follows the moon. By default each row is a moon day, 24 hours and 50 minutes, the time the moon takes to come back to the same place in the sky, so the highs stack into columns and you can see them swell and thin twice a month as the sun and moon pull together and apart. Switch to clock days (midnight to midnight, in standard time all year) and the same highs slip about 50 minutes later each day, so the year reads as slanting bands. The moon days | clock days switch or the <kbd>M</kbd> key changes between them.
 
 ## Reading it
 
@@ -38,9 +38,9 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 
 - **The sheet** is the whole year. It develops from the yellow-green of unexposed cyanotype when it opens.
 - **Now** is a gold ring.
-- **Tap a row** to lift that day off the print as a line, with its highs and lows and their times.
+- **Tap a row** to lift that day off the print as a line, with its highs and lows and their times. Drag to move through the days, or focus the print and step with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> (<kbd>Esc</kbd> puts the day back).
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
-- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station in the United States and its territories with a full tide curve: 1,260 places.
+- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station in the United States and its territories with a full tide curve that prints: 1,258 places.
 - **Poster**: the place shown, any year from 1900 to 2100, 18 x 24 in, saved as SVG or printed.
 - **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
 
@@ -86,7 +86,7 @@ GitHub Actions runs four checks side by side on every pull request, each with it
 | Code and copy | Every file parses, the unit tests pass, no em dashes in public copy. |
 | Tide accuracy | Tides computed here stay within limits of NOAA's own predictions at seven stations over a year (`scripts/ci/accuracy.mjs`). |
 | Phone budget | What a phone downloads on first load stays under 450 KB gzipped (`scripts/ci/budget.mjs`). |
-| Real page in Chrome | Headless Chrome opens the site at desktop and true phone sizes: it prints, fits the screen, logs no errors, and a tapped row reads back its day. Screenshots are kept with the run (`scripts/ci/smoke.mjs`). |
+| Real page in Chrome | Headless Chrome opens the site at desktop and true phone sizes: it prints, fits the screen, logs no errors, and a tapped row reads back its day; About holds the keyboard while open, and the arrow keys read a day. Screenshots are kept with the run (`scripts/ci/smoke.mjs`). |
 
 Each check runs locally with the same command, for example `node scripts/ci/smoke.mjs`.
 
@@ -98,7 +98,7 @@ Each check runs locally with the same command, for example `node scripts/ci/smok
 | Path | What |
 |---|---|
 | `app/` | The site. Plain ES modules. |
-| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `print.js` poster, `about.js` About panel |
+| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `print.js` poster, `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
 | `app/data/` | `stations.json` and `harmonics.json`, built by the scripts below |
 | `app/vendor/` | Vendored libraries |
 | `scripts/` | Data builds, probes and one-off scripts, all kept |

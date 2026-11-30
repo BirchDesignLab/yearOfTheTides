@@ -6,8 +6,10 @@
 // front washes down the sheet; a new year or row length changes over quickly.
 // WebGL draws it in one pass; without WebGL a plain 2D version still prints the field.
 
-// Colours, as 0..255 RGB. Pale is the paper itself, so high water shows the paper's grain.
-export const PAPER = [236, 230, 216], DEEP = [10, 30, 74], MID = [22, 84, 144], UPPER = [116, 160, 190], COAT_RGB = [214, 219, 107];
+import { palette } from './palette.js';
+
+// Colours, as 0..255 RGB, from the page's palette (style.css). Pale is the paper itself, so high water shows the paper's grain.
+const P = palette(), PAPER = P.rgb('paper'), DEEP = P.rgb('deep'), MID = P.rgb('mid'), UPPER = P.rgb('print-upper'), COAT_RGB = P.rgb('coat');
 // How far in from the box the coat's edge sits on average, in CSS px (the marks layer clips to this).
 export const COAT_INSET = { x: 8, y: 5 };
 

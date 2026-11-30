@@ -24,8 +24,12 @@ export function titleCase(s) {
 
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
 
+// The constants, fetched once. Call early to start the download alongside the station list.
 let harmonics = null;
-async function loadHarmonics() { if (!harmonics) { try { harmonics = await (await fetch('data/harmonics.json')).json(); } catch { harmonics = { names: [], stations: {} }; } } return harmonics; }
+export function loadHarmonics() {
+  if (!harmonics) harmonics = fetch('data/harmonics.json').then((r) => { if (!r.ok) throw new Error(`harmonics ${r.status}`); return r.json(); }).catch((err) => { console.error(err); return { names: [], stations: {} }; });
+  return harmonics;
+}
 
 // Hourly values from t0 for a number of days, computed from harmonic constants. packed: [offset, nameIndex, amplitude, phase, ...]
 export function computeHourly(names, packed, t0, days) {

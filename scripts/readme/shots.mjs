@@ -138,7 +138,7 @@ try {
     half(moon, 'Moon days', 'each row 24 h 50 min: the highs stack into columns')}${half(clock, 'Clock days', 'midnight to midnight: the highs slip later each day')}</div>`, 'webp', 80);
 
   // Phone: the whole page, one row tapped and read back.
-  { const t = await tab({ w: 390, h: 844, dpr: 2, mobile: true }, { q: url('stlouis') }); await t.tap(390 * 0.55, (t.box.y0 + t.box.y1) / 2 + 24); save('phone.webp', await t.shot('webp', 80)); await t.close(); }
+  { const t = await tab({ w: 390, h: 844, dpr: 2, mobile: true }, { q: url('stlouis') }); await t.tap(390 * 0.55, (t.box.y0 + t.box.y1) / 2 + 24); await sleep(700); save('phone.webp', await t.shot('webp', 90)); await t.close(); }
 
   // Social card: the name, one line, three coasts.
   const NARROW = { w: 380, h: 1000, dpr: 1 }, three = ['eastport', 'stlouis', 'anchorage'], strips = [];
