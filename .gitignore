@@ -11,3 +11,6 @@ Thumbs.db
 docs/
 .private/
 ci-out/
+
+# Sweep cache: NOAA responses for scripts/tides/sweep.mjs (large, refetchable)
+scripts/tides/out/sweep-cache/
