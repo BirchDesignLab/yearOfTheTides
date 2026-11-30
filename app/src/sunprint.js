@@ -4,7 +4,8 @@
 // top and bottom are the brush's sides, a steadier wavering line. Paper grain, uneven exposure and print
 // grain are procedural. A new place develops from the even yellow-green of the unexposed coat as a wet
 // front washes down the sheet; a new year or row length changes over quickly.
-// WebGL draws it in one pass; without WebGL a plain 2D version still prints the field.
+// WebGL draws it in one pass. Without WebGL, or if the shader will not build, a 2D version prints the same field with
+// the same tones, coat edge and grain, only still: no develop.
 
 import { palette } from './palette.js';
 
@@ -69,13 +70,24 @@ void main(){
 
 const FLAT = { cols: 1, rows: 1, b: new Uint8Array([128]), f: new Float32Array([0.5]) };
 
+// The print on canvas: WebGL when the device has it and the shader builds, else the 2D print.
 export function makeSunPrint(canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
   if (!gl) return fallback(canvas);
+  try { return gpuPrint(canvas, gl); } catch (err) {
+    // The shader did not build on this device. The canvas is WebGL's now and can never give a 2D context, so the 2D
+    // print draws on a fresh copy put in its place.
+    console.warn('The sun print shader did not build; printing in 2D.', err?.message || err);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return fallback(canvas, true);
+  }
+}
+
+function gpuPrint(canvas, gl) {
   const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT), prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader did not compile'); return s; };
   const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG(prec))); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fallback(canvas);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'shader did not link');
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
@@ -109,26 +121,126 @@ export function makeSunPrint(canvas) {
   };
 }
 
-// No WebGL: print the field flat, scaled up smoothly, on plain paper. Still the same picture, pale as bare paper.
-function fallback(canvas) {
-  const g = canvas.getContext('2d'), small = document.createElement('canvas'); let ready = false;
-  const lerp = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f);
-  const tone = (t) => { t = Math.min(1, Math.max(0, (t - 0.12) / 0.8)); t = t * t * (3 - 2 * t);
-    if (t < 0.55) return lerp(DEEP, MID, t / 0.55);
-    const f = Math.pow((t - 0.55) / 0.45, 1.4); return f < 0.5 ? lerp(MID, UPPER, f / 0.5) : lerp(UPPER, PAPER, (f - 0.5) / 0.5); };
-  const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
+// ---- No WebGL: the same print in 2D ----
+// The shader's look from a few canvas calls. The field is toned on a small canvas (the shader's tone ramp, uneven exposure
+// and brush streaks, worked out per cell) and scaled up smoothly inside the coat. The coat's brushed edge is a clip,
+// its thin bristle tips and dry-brush skips paper-coloured strokes over it, and the grain two small tiles of the shader's
+// noise laid over as patterns. No develop: the print draws once per field or size, so a weak phone does little work.
+
+const fract = (x) => x - Math.floor(x), sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// The shader's hash and value noise, on the CPU.
+function hash(x, y) { x = fract(x * 123.34); y = fract(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); return fract((x + d) * (y + d)); }
+function vnoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, u = f * f * (3 - 2 * f), v = h * h * (3 - 2 * h);
+  const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const lerp = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f), rgba = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`;
+// The shader's tone ramp: low water deep blue, high water bare paper.
+const tone = (t) => { t = Math.min(1, Math.max(0, (t - 0.12) / 0.8)); t = t * t * (3 - 2 * t);
+  if (t < 0.55) return lerp(DEEP, MID, t / 0.55);
+  const f = Math.pow((t - 0.55) / 0.45, 1.4); return f < 0.5 ? lerp(MID, UPPER, f / 0.5) : lerp(UPPER, PAPER, (f - 0.5) / 0.5); };
+const TONES = 1024, TONE = new Float32Array(TONES * 3); // the ramp looked up, t from 0 to 1
+for (let i = 0; i < TONES; i++) TONE.set(tone(i / (TONES - 1)), i * 3);
+
+// The paper's grain on a T px square that tiles: the shader's three octaves, each fitted to a whole number of cells.
+// s: paper units per pixel. Two tiles from it: felt, a faint darkening over everything; soak, paper showing through
+// the coat where the grain is low (the coat soaks into the grain).
+function grainTiles(T, s) {
+  const gr = new Float32Array(T * T);
+  for (const [fq, w, o] of [[0.55, 0.42, 0], [0.19, 0.36, 31.7], [0.035, 0.22, 7.3]]) {
+    const n = Math.max(1, Math.round(T * s * fq)), L = new Float32Array(n * n), k = n / T, I0 = new Int32Array(T), I1 = new Int32Array(T), S = new Float32Array(T);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) L[j * n + i] = hash(i + o, j + o);
+    for (let x = 0; x < T; x++) { const f = x * k, i = Math.floor(f), u = f - i; I0[x] = i % n; I1[x] = (i + 1) % n; S[x] = u * u * (3 - 2 * u); }
+    for (let y = 0; y < T; y++) {
+      const r0 = I0[y] * n, r1 = I1[y] * n, v = S[y];
+      for (let x = 0; x < T; x++) { const a = L[r0 + I0[x]], b = L[r0 + I1[x]], c = L[r1 + I0[x]], d = L[r1 + I1[x]], u = S[x]; gr[y * T + x] += w * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v); }
+    }
+  }
+  const tile = (rgb, alpha) => {
+    const c = document.createElement('canvas'); c.width = c.height = T; const cg = c.getContext('2d'), img = cg.createImageData(T, T), d = img.data;
+    for (let i = 0, o = 0; i < T * T; i++, o += 4) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = alpha(gr[i]) * 255; }
+    cg.putImageData(img, 0, 0); return c;
+  };
+  return { felt: tile([0, 0, 10], (v) => v * 0.055), soak: tile(PAPER, (v) => Math.min(0.15, Math.max(0, 0.06 - (v - 0.5) * 0.14))) };
+}
+
+// The coat's brushed edge, as the shader draws it: bristle ends left and right, the brush's wavering sides top and bottom.
+// box in device px, s paper units per px. Two clips (across: between the bristle ends; down: between the sides),
+// the two bristle edges as paths, and the dry-brush skips near them as paths by strength.
+function coatEdge(box, s) {
+  const { x0, y0, x1, y1 } = box, step = 1 / s; // a point every paper unit
+  const wx = (ys) => 3 + 8 * vnoise(ys * 0.011, 1.7) + 10 * (1 - sstep(0.3, 0.85, vnoise(ys * 0.2, 4.1) * 0.7 + vnoise(ys * 0.55, 6.3) * 0.3));
+  const wy = (xs) => 3 + 7 * vnoise(xs * 0.007, 9.2) + 1.4 * vnoise(xs * 0.08, 2.9);
+  const left = [], right = [], top = [], bottom = [];
+  for (let y = y0; y < y1; y += step) { // each paper unit of height its own reach, so the ends read as bristle marks, not a zigzag
+    const q = (y + step / 2) * s, yb = Math.min(y + step, y1), xl = x0 + wx(q) / s, xr = x1 - wx(q + 517.3) / s;
+    left.push([xl, y], [xl, yb]); right.push([xr, y], [xr, yb]);
+  }
+  for (let x = x0; x < x1 + 2 * step; x += 2 * step) { const xx = Math.min(x, x1), q = xx * s; top.push([xx, y0 + wy(q) / s]); bottom.push([xx, y1 - wy(q + 311.9) / s]); }
+  const poly = (a, b, close) => { const p = new Path2D(); a.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); if (b) for (let i = b.length - 1; i >= 0; i--) p.lineTo(b[i][0], b[i][1]); if (close) p.closePath(); return p; };
+  // Dry brush: sparse thin skips along the stroke, near the sides only (the shader's rim, near and skip).
+  const LV = 5, skips = Array.from({ length: LV }, () => new Path2D()), RS = 4;
+  for (const [pts, dir, off] of [[left, 1, 0], [right, -1, 517.3]]) for (let n = 0; n < pts.length; n += 2) {
+    const [ex, y] = pts[n], ys = (y + step / 2) * s + off;
+    for (let rim = 0; rim < 50; rim += RS) {
+      const a = 0.55 * sstep(0.76, 0.95, vnoise(rim * 0.03, ys * 0.4)) * (1 - sstep(0, 50, rim)); if (a < 0.05) continue;
+      skips[Math.min(LV - 1, Math.floor((a / 0.55) * LV))].rect(dir > 0 ? ex + rim / s : ex - (rim + RS) / s, y, RS / s, step);
+    }
+  }
+  return { across: poly(left, right, true), down: poly(top, bottom, true), left: poly(left), right: poly(right), skips: skips.map((p, i) => [p, (0.55 * (i + 1)) / LV]) };
+}
+
+// The field toned onto a small canvas: grid columns split U ways across (so the tone ramp holds between cells), one
+// row a row, cell centres on the sheet as the shader samples them. The uneven exposure and brush streaks are worked
+// out at each grid cell's place on the sheet, in paper units, and eased between.
+function toneField(small, grid, box, s) {
+  const C = grid.cols, R = grid.rows, bw = box.x1 - box.x0, bh = box.y1 - box.y0, U = Math.max(1, Math.min(4, Math.round(bw / C / 3))), W = (C - 1) * U + 1;
+  small.width = W; small.height = R; const sg = small.getContext('2d'), img = sg.createImageData(W, R), d = img.data, ex = new Float32Array(C), ks = new Float32Array(C);
+  for (let r = 0; r < R; r++) {
+    const qy = (box.y0 + (R > 1 ? r / (R - 1) : 0.5) * bh) * s;
+    for (let c = 0; c < C; c++) {
+      const qx = (box.x0 + (c / (C - 1)) * bw) * s;
+      ex[c] = 0.1 * (vnoise(qx * 0.011 + 3.3, qy * 0.011 + 3.3) * 0.6 + vnoise(qx * 0.03 + 8.1, qy * 0.03 + 8.1) * 0.4 - 0.5);
+      ks[c] = Math.min(1, 0.985 + 0.05 * (vnoise(qx * 0.004, qy * 0.07) - 0.5)); // how much coat: faint brush streaks (the soak tile takes the rest)
+    }
+    for (let x = 0, o = r * W * 4; x < W; x++, o += 4) {
+      const c = Math.min(C - 2, Math.floor(x / U)), f = x / U - c, i = r * C + c;
+      const h = grid.f[i] + (grid.f[i + 1] - grid.f[i]) * f, k = ks[c] + (ks[c + 1] - ks[c]) * f;
+      const j = 3 * Math.min(TONES - 1, Math.max(0, Math.round((h * 0.9 + ex[c] + (ex[c + 1] - ex[c]) * f) * (TONES - 1))));
+      d[o] = PAPER[0] + (TONE[j] - PAPER[0]) * k; d[o + 1] = PAPER[1] + (TONE[j + 1] - PAPER[1]) * k; d[o + 2] = PAPER[2] + (TONE[j + 2] - PAPER[2]) * k; d[o + 3] = 255;
+    }
+  }
+  sg.putImageData(img, 0, 0);
+}
+
+// swap: the canvas already holds a WebGL context (the shader failed), so draw on a fresh copy put in its place, kept
+// the size the page sets on the original.
+function fallback(canvas, swap = false) {
+  const cv = swap ? canvas.cloneNode(false) : canvas; if (swap) canvas.replaceWith(cv);
+  const g = cv.getContext('2d'), small = document.createElement('canvas');
+  let grid = null, tiles = null, edge = null, toned = '';
   return {
-    gpu: false, max: 8192, buffer: () => [canvas.width, canvas.height], release() {},
-    setField(grid) {
-      if (!grid) { ready = false; return; }
-      small.width = grid.cols; small.height = grid.rows; const sg = small.getContext('2d'), img = sg.createImageData(grid.cols, grid.rows);
-      for (let i = 0; i < grid.f.length; i++) { const c = tone(grid.f[i] * 0.9); img.data.set([c[0], c[1], c[2], 255], i * 4); }
-      sg.putImageData(img, 0, 0); ready = true;
-    },
-    draw(box) {
-      g.fillStyle = rgb(PAPER); g.fillRect(0, 0, canvas.width, canvas.height);
-      if (ready) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); }
-      else { g.fillStyle = rgb(lerp(PAPER, COAT_RGB, 0.92)); g.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); }
+    gpu: false, canvas: cv, max: 8192, buffer: () => [canvas.width, canvas.height], release() {},
+    setField(gr) { grid = gr && gr.cols > 1 ? gr : null; toned = ''; },
+    draw(box, dev, dpr) {
+      if (cv.width !== canvas.width || cv.height !== canvas.height) { cv.width = canvas.width; cv.height = canvas.height; }
+      const s = 1.5 / dpr, T = Math.min(384, Math.round(192 * Math.max(1, dpr))), bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+      if (tiles?.key !== `${T} ${s}`) { const t = grainTiles(T, s); tiles = { key: `${T} ${s}`, felt: g.createPattern(t.felt, 'repeat'), soak: g.createPattern(t.soak, 'repeat') }; }
+      const key = `${box.x0} ${box.y0} ${box.x1} ${box.y1} ${s}`;
+      if (edge?.key !== key) edge = { key, ...coatEdge(box, s) };
+      if (grid && toned !== key) { toneField(small, grid, box, s); toned = key; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.fillStyle = rgba(PAPER); g.fillRect(0, 0, cv.width, cv.height);
+      g.save(); g.clip(edge.across); g.clip(edge.down);
+      // The field scaled up bilinear, as the shader's texture is; cell centres on the box's edges.
+      if (grid) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(small, 0.5, 0.5, small.width - 1, small.height - 1, box.x0, box.y0, bw, bh); }
+      else { g.fillStyle = rgba(lerp(PAPER, COAT_RGB, 0.985)); g.fillRect(box.x0, box.y0, bw, bh); } // the unexposed coat
+      g.fillStyle = tiles.soak; g.fillRect(box.x0, box.y0, bw, bh);
+      for (const [p, a] of edge.skips) { g.fillStyle = rgba(PAPER, a); g.fill(p); }
+      g.strokeStyle = rgba(PAPER); g.lineJoin = 'bevel'; // the bristle tips thin out
+      g.globalAlpha = 0.08; g.lineWidth = 10 / s; g.stroke(edge.left); g.stroke(edge.right);
+      g.restore();
+      g.fillStyle = tiles.felt; g.fillRect(0, 0, cv.width, cv.height);
     },
   };
 }
@@ -142,7 +254,7 @@ export function renderSunPrint(grid, w, h, box, ppu) {
   const [bw, bh] = p.buffer(); if (bw < cv.width || bh < cv.height) fit(Math.min(bw / cv.width, bh / cv.height));
   const k = cv.width / w;
   p.setField(grid); p.draw({ x0: box.x0 * cv.width, y0: box.y0 * cv.height, x1: box.x1 * cv.width, y1: box.y1 * cv.height }, 1, ppu * k, 1);
-  if (!p.gpu) return { canvas: cv, gpu: false };
+  if (!p.gpu) return { canvas: p.canvas, gpu: false };
   const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; out.getContext('2d').drawImage(cv, 0, 0);
   p.release(); cv.width = cv.height = 1;
   return { canvas: out, gpu: true };

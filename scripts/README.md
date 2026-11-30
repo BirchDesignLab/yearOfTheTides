@@ -6,7 +6,7 @@ Every script this project has run is kept here, one-offs included, so that anyth
 
 | Script | What it does |
 |---|---|
-| `serve.mjs` | Tiny static server. `node scripts/serve.mjs app 5174` |
+| `serve.mjs` | Tiny static server. `node scripts/serve.mjs app 5174`; add `--lan` to open it from a phone on the same wifi. |
 | `check-copy.mjs` | Checks public copy for em dashes. `node scripts/check-copy.mjs app README.md` |
 
 ## Checks (the same ones CI runs)
@@ -42,6 +42,8 @@ Kept as a record of how things were found out.
 | `tides/probe-year.mjs` | Does a real year of predicted tide have the two-week swell and flatten the idea assumed? Output in `tides/out/`. |
 | `tides/compare-harmonic.mjs` | Does the open tide predictor, fed NOAA's constants, reproduce NOAA's own predictions? |
 | `tides/fetch-station.mjs` | Fetches a year of hourly NOAA predictions per station for the sketches and the accuracy check (`sketches/data/`). |
+| `tides/sweep.mjs` | Do the tides computed here match NOAA's own predictions at every station, not just seven (#4)? Compares 2027 hourly at all stations with constants; NOAA responses cached in `tides/out/sweep-cache/` (not committed), results in `tides/out/sweep-2027.md` and `.json`. |
+| `tides/drift.mjs` | Where does a station's computed tide part from NOAA's (#3)? Fits the difference tide by tide and gives each one's amplitude ratio and phase shift; found the conventions now handled in `app/src/data.js`. |
 | `compare/portrait.mjs` | Would the desktop sheet read better portrait (3:4) than wide (capped at 1.7:1)? Shoots both side by side in headless Chrome, moon and clock days; `app/` is left untouched. |
 | `github/seed-issues.mjs` | Turned the open work into issues on the project board. |
 | `github/pivot-issues.mjs` | Brought the issues in line with the move to the sun print. |

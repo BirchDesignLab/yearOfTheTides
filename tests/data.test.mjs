@@ -32,7 +32,13 @@ test('computed tides stay close to NOAA predictions for Bay Waveland', { skip: !
   // The probe file is local time with daylight shifts; compare January only, when local = UTC-6.
   const v = computeHourly(h.names, h.stations['8747437'], Date.UTC(2027, 0, 1, 6), 30); let worst = 0;
   for (let i = 0; i < 30 * 24; i++) worst = Math.max(worst, Math.abs(v[i] - noaa[i].v));
-  console.log('worst difference from NOAA, ft:', worst.toFixed(3)); assert.ok(worst < 0.15);
+  console.log('worst difference from NOAA, ft:', worst.toFixed(3)); assert.ok(worst < 0.05);
+});
+
+test('computed hours do not depend on where the span starts, across a new year too', { skip: !existsSync(new URL('../app/data/harmonics.json', import.meta.url)) }, () => {
+  const h = JSON.parse(readFileSync(new URL('../app/data/harmonics.json', import.meta.url))), p = h.stations['9455920'];
+  const whole = computeHourly(h.names, p, Date.UTC(2026, 11, 1), 61), part = computeHourly(h.names, p, Date.UTC(2027, 0, 1) - 5 * 3600e3, 3); // starts 5 h before 1 January
+  for (let i = 0; i < part.length; i++) assert.ok(Math.abs(part[i] - whole[31 * 24 - 5 + i]) < 1e-9, `hour ${i}`);
 });
 
 import { titleCase } from '../app/src/data.js';

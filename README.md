@@ -41,7 +41,7 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 - **Tap a row** to lift that day off the print as a line, with its highs and lows and their times. Drag to move through the days, or focus the print and step with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> (<kbd>Esc</kbd> puts the day back).
 - **The controls** are written in the margin under the print like pencil notes on a signed print: rows at left, the year in the middle, poster and about at right. The place's name at the top opens the picker.
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
-- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them. Each place in the list, and the one under the pointer on the map, shows a small swatch of its predicted tide: the coming season in moon-day rows, worked out from just its four main tidal constituents and printed to its own range, with a few words for its kind (two tides a day, two uneven tides a day, mostly one tide a day, one tide a day). A place with no harmonic constants on file shows none.
+- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,255 places, most on the coasts and islands of the United States, a few far beyond them. Each place in the list, and the one under the pointer on the map, shows a small swatch of its predicted tide: the coming season in moon-day rows, worked out from just its four main tidal constituents and printed to its own range, with a few words for its kind (two tides a day, two uneven tides a day, mostly one tide a day, one tide a day). A place with no harmonic constants on file shows none.
 - **Poster**: the sun print itself on an 18 x 24 in sheet, the place shown as its title, any year from 1900 to 2100, rows as the page shows them. Made on click by the same shader, offscreen. Saved as a PNG (2700 x 3600, 150 dpi; a little smaller on a phone), as an SVG with the type in vector and the face inside the file, or printed.
 - **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
 
@@ -68,12 +68,13 @@ Open http://localhost:5174/. A place and year can go in the address, for example
 | Tests | `node --test` |
 | Public copy check (em dashes) | `node scripts/check-copy.mjs` |
 | Early sketches | `node scripts/serve.mjs sketches 5173` |
+| Try it on a phone on the same wifi (prints the address to open; serves the folder to that network while it runs) | `node scripts/serve.mjs app 5174 --lan` |
 | The pictures in this README, from the real page (needs Chrome) | `node scripts/readme/shots.mjs` |
 
 ## How it works
 
 - **Tides** are computed in the browser from the harmonic constants NOAA publishes for each station, with the neaps tide predictor. Nothing is requested while you watch. A station with no constants on file falls back to a live call for NOAA's own predictions.
-- **Accuracy**: checked against NOAA's hourly predictions for 2027 at seven stations. At six the worst difference was 0.2 ft or less; at Anchorage (37 ft range) it reached 1.5 ft. The readout says "about" for computed heights.
+- **Accuracy**: checked against NOAA's hourly predictions for 2027 at every station with harmonic constants (1,255). The largest difference at any station was 0.05 ft; the typical worst was about 0.01 ft (`scripts/tides/sweep.mjs`). Both are predictions, not measurements. The readout says "about" for computed heights.
 - **The print** is one WebGL fragment shader (`app/src/sunprint.js`): the year's levels as a small texture, plus procedural paper fibre, a brushed coating edge, uneven exposure and grain. Without WebGL it falls back to a flat 2D print of the same field. The poster (`app/src/print.js`) runs the same shader once at poster size, then sets the type over it.
 - **The moon's phase** in the reading comes from astronomy-engine, checked against NASA JPL Horizons in the tests.
 - **Time** is the wall clock at the place shown, with daylight time where it is observed.
@@ -85,7 +86,7 @@ GitHub Actions runs four checks side by side on every pull request, each with it
 | Check | What it proves |
 |---|---|
 | Code and copy | Every file parses, the unit tests pass, no em dashes in public copy. |
-| Tide accuracy | Tides computed here stay within limits of NOAA's own predictions at seven stations over a year (`scripts/ci/accuracy.mjs`). |
+| Tide accuracy | Tides computed here stay within limits of NOAA's own predictions at seven stations over a year, within 0.1 ft (`scripts/ci/accuracy.mjs`). |
 | Phone budget | What a phone downloads on first load stays under 450 KB gzipped (`scripts/ci/budget.mjs`). |
 | Real page in Chrome | Headless Chrome opens the site at desktop and true phone sizes: it prints, fits the screen, logs no errors, and a tapped row reads back its day; About holds the keyboard while open, and the arrow keys read a day. Screenshots are kept with the run (`scripts/ci/smoke.mjs`). |
 

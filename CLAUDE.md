@@ -5,7 +5,7 @@ Repo: https://github.com/BirchDesignLab/yearOfTheTides (public, MIT, branch `mai
 
 ## State (11-29-26)
 
-The year as a sun print (developer's pick after a critique and a three-material spike, `sketches/09` to `11`): one sheet, rows down through the year, water across each row, pale is high water. Rows are moon days (24 h 50 min) by default, clock days on a toggle. Tap, drag or arrow keys to read a day. Two polish waves after a critique are merged (PR #31); a third added controls as pencil notes under the print, a bundled serif (Gelasio), tide swatches in the picker and the poster as the sun print; the desktop sheet stays wide (a portrait comparison was ruled out). The old 3D view (stand in the water, lift into a glass block) is dropped; its mockups stay in `sketches/`.
+The year as a sun print (developer's pick after a critique and a three-material spike, `sketches/09` to `11`): one sheet, rows down through the year, water across each row, pale is high water. Rows are moon days (24 h 50 min) by default, clock days on a toggle. Tap, drag or arrow keys to read a day. Two polish waves after a critique are merged (PR #31); a third added controls as pencil notes under the print, a bundled serif (Gelasio), tide swatches in the picker and the poster as the sun print; the desktop sheet stays wide (a portrait comparison was ruled out). Wave 4: the 2D fallback matches the shader and is tested in CI, computed tides match NOAA within 0.05 ft everywhere, and three stations that only predict a flat line are dropped. The old 3D view (stand in the water, lift into a glass block) is dropped; its mockups stay in `sketches/`.
 
 The repo and board are public. The site is not hosted yet: where and when is the developer's call (#17). Everything tracked is read by strangers, so the public copy rules cover every tracked file a visitor reads, not only `app/`.
 
@@ -13,7 +13,7 @@ The repo and board are public. The site is not hosted yet: where and when is the
 
 ## Run
 
-- App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/
+- App: `node scripts/serve.mjs app 5174`, open http://localhost:5174/; add `--lan` to open it from a phone on the same wifi (#1)
 - Sketches (kept on purpose, do not delete): `node scripts/serve.mjs sketches 5173`
 - Tests: `node --test`
 - Public copy check: `node scripts/check-copy.mjs` (exits 1 on a hit; the private word list is local only, found through `COPY_WORD_LIST` or the sibling folder named in the script)
@@ -50,4 +50,4 @@ Project: https://github.com/users/BirchDesignLab/projects/5 (`gh project ... --o
 
 ## Known facts (checked 11-23-26)
 
-- NOAA CO-OPS: 3,502 prediction stations, 1,260 with full curves; the picker has 1,258 (two, 9450623 and 8764311, return no predictions; excluded in `scripts/build-stations.mjs`). No key. Browser calls allowed. Over a year of hourly values in one request.
+- NOAA CO-OPS: 3,502 prediction stations, 1,260 with full curves; the picker has 1,255 (five excluded in `scripts/build-stations.mjs`: two return no predictions, three have no constants and predict a flat line). Computed tides match NOAA within 0.05 ft at all 1,255 for 2027 (`scripts/tides/sweep.mjs`, checked 11-30-26). No key. Browser calls allowed. Over a year of hourly values in one request.
