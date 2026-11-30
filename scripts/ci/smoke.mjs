@@ -135,7 +135,7 @@ try {
       if (await ev(`!!document.querySelector('dialog[open]')`)) posterProblems.push('Escape did not close the poster');
       if (pst.render) st.render += `, poster ${pst.render} ${pst.ms} ms`;
     }
-    const problems = [...printProblems, ...keyProblems, ...posterProblems, st.name === 'A Year of Tides' && 'place not loaded', !st.read.trim() && 'reading empty', st.render === 'none' && 'no renderer', st.status && `status: ${st.status}`,
+    const problems = [...printProblems, ...keyProblems, ...posterProblems, st.name === 'Year of the Tides' && 'place not loaded', !st.read.trim() && 'reading empty', st.render === 'none' && 'no renderer', st.status && `status: ${st.status}`,
       st.overflow > 0 && `overflows sideways by ${st.overflow}px`, st.offscreen.length > 0 && `off screen: ${st.offscreen.join(', ')}`, !/high|low/.test(day) && 'tap did not read a day', ...errors.map((e) => `console: ${e}`)].filter(Boolean);
     if (problems.length) failed++;
     rows.push(`| ${c.name} | ${c.w} x ${c.h} @${c.dpr}x${c.mobile ? ' touch' : ''} | ${st.name} | ${st.render} | ${st.read.replace(/\s+/g, ' ')} | ${day.replace(/\s+/g, ' ').slice(0, 70)} | ${problems.length ? 'FAIL: ' + problems.join('; ') : 'pass'} |`);

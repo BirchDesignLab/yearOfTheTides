@@ -2,7 +2,7 @@
   <img src=".github/readme/hero.webp" width="680" alt="A year of tides at Eastport, Maine, printed as a cyanotype: two pale columns of high water run down a deep blue sheet, swelling and thinning through the year.">
 </p>
 
-<h1 align="center">A Year of Tides</h1>
+<h1 align="center">Year of the Tides</h1>
 
 <p align="center"><i>A year of predicted tides at a place you choose, printed as a sun print.</i></p>
 

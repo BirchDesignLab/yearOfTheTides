@@ -95,7 +95,7 @@ export async function loadSpan(station, t0, days) {
   if (packed) return series(station, t0, computeHourly(h.names, packed, t0, days), h.fetched, 'computed');
   const v = [];
   for (let d = 0; d < days; d += 184) {
-    const q = new URLSearchParams({ product: 'predictions', application: 'year-of-tides', station: station.id, begin_date: ymd(t0 + d * DAY), end_date: ymd(t0 + (Math.min(days, d + 184) - 1) * DAY), datum: 'MLLW', time_zone: 'gmt', units: 'english', interval: 'h', format: 'json' });
+    const q = new URLSearchParams({ product: 'predictions', application: 'year-of-the-tides', station: station.id, begin_date: ymd(t0 + d * DAY), end_date: ymd(t0 + (Math.min(days, d + 184) - 1) * DAY), datum: 'MLLW', time_zone: 'gmt', units: 'english', interval: 'h', format: 'json' });
     const j = await (await fetch(`${API}?${q}`)).json(); if (!j.predictions) throw new Error(j.error?.message || 'NOAA returned no predictions for this station');
     for (const p of j.predictions) v.push(Number(p.v));
   }
@@ -123,7 +123,7 @@ export async function loadTides(station, nowMs = Date.now()) {
   try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.v.length === SPAN_DAYS * 24) return series(station, t0, c.v, c.fetched, 'noaa'); } catch { /* no cache */ }
   const v = [];
   for (let d = 0; d < SPAN_DAYS; d += 184) { // NOAA limits one request to about a year
-    const q = new URLSearchParams({ product: 'predictions', application: 'year-of-tides', station: station.id, begin_date: ymd(t0 + d * DAY), end_date: ymd(t0 + (Math.min(SPAN_DAYS, d + 184) - 1) * DAY),
+    const q = new URLSearchParams({ product: 'predictions', application: 'year-of-the-tides', station: station.id, begin_date: ymd(t0 + d * DAY), end_date: ymd(t0 + (Math.min(SPAN_DAYS, d + 184) - 1) * DAY),
       datum: 'MLLW', time_zone: 'gmt', units: 'english', interval: 'h', format: 'json' });
     const j = await (await fetch(`${API}?${q}`)).json();
     if (!j.predictions) throw new Error(j.error?.message || 'NOAA returned no predictions for this station');
