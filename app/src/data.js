@@ -56,9 +56,12 @@ export async function loadSpan(station, t0, days) {
 }
 
 // US daylight time: second Sunday of March to first Sunday of November, 2 am. Hawaii and the territories keep standard time.
+// Stations outside the US keep standard time, except Bermuda and the Bahamas, which follow the US dates.
+// Mexico dropped daylight time in 2022 outside the border strip; none of its stations here are in that strip.
 const NO_DST = new Set(['HI', 'PR', 'VI', 'GU', 'AS', 'FM', 'MH', 'PW', 'MP', '']);
+const US_RULE_ABROAD = new Set(['2695535', '2695540', '9710441']);
 export function isDaylight(station, ms) {
-  if (NO_DST.has(station.state)) return false;
+  if (NO_DST.has(station.state) && !US_RULE_ABROAD.has(station.id)) return false;
   const y = new Date(ms + station.tz * HOUR).getUTCFullYear(), nth = (month, n) => { const first = new Date(Date.UTC(y, month, 1)).getUTCDay(); return Date.UTC(y, month, 1 + ((7 - first) % 7) + (n - 1) * 7, 2) - station.tz * HOUR; };
   return ms >= nth(2, 2) && ms < nth(10, 1) - HOUR;
 }

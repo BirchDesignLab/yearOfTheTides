@@ -5,7 +5,7 @@ Repo: https://github.com/BirchDesignLab/yearOfTheTides (public, MIT, branch `mai
 
 ## State (11-29-26)
 
-The year as a sun print (developer's pick after a critique and a three-material spike, `sketches/09` to `11`): one sheet, rows down through the year, water across each row, pale is high water. Rows are moon days (24 h 50 min) by default, clock days on a toggle. Tap a row to read that day. The old 3D view (stand in the water, lift into a glass block) is dropped; its mockups stay in `sketches/`.
+The year as a sun print (developer's pick after a critique and a three-material spike, `sketches/09` to `11`): one sheet, rows down through the year, water across each row, pale is high water. Rows are moon days (24 h 50 min) by default, clock days on a toggle. Tap, drag or arrow keys to read a day. Two polish waves after a critique are merged (PR #31); a third (controls as margin notes, a bundled serif, picker swatches, the poster as a sun print, a portrait sheet comparison) is ruled but waits for the developer's go. The old 3D view (stand in the water, lift into a glass block) is dropped; its mockups stay in `sketches/`.
 
 The repo and board are public. The site is not hosted yet: where and when is the developer's call (#17). Everything tracked is read by strangers, so the public copy rules cover every tracked file a visitor reads, not only `app/`.
 

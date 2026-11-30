@@ -21,6 +21,12 @@ test('daylight time follows the US rule and skips Hawaii', () => {
   assert.equal(isDaylight(hi, Date.UTC(2027, 6, 15)), false); assert.equal(wallOffset(ms, Date.UTC(2027, 6, 15)), -5);
 });
 
+test('abroad: Bermuda and the Bahamas keep US daylight dates, Mexico and Panama do not', () => {
+  const july = Date.UTC(2027, 6, 15), bermuda = { id: '2695540', tz: -4, state: '' }, bahamas = { id: '9710441', tz: -5, state: '' };
+  assert.equal(wallOffset(bermuda, july), -3); assert.equal(wallOffset(bermuda, Date.UTC(2027, 0, 15)), -4); assert.equal(wallOffset(bahamas, july), -4);
+  for (const id of ['9500966', '9507601', '9504651', '9812501']) assert.equal(isDaylight({ id, tz: -6, state: '' }, july), false, id);
+});
+
 test('computed tides stay close to NOAA predictions for Bay Waveland', { skip: !existsSync(new URL('../app/data/harmonics.json', import.meta.url)) }, () => {
   const h = JSON.parse(readFileSync(new URL('../app/data/harmonics.json', import.meta.url))), noaa = JSON.parse(readFileSync(new URL('../scripts/tides/out/predictions-8747437-2027.json', import.meta.url)));
   // The probe file is local time with daylight shifts; compare January only, when local = UTC-6.
