@@ -17,6 +17,8 @@ const name = (s) => `${s.name}${s.state ? ', ' + s.state : ''}`;
 const P = palette(), INK = P.ink, ON_PRINT = P['on-print'], GOLD = P.gold, deep = (a) => P.rgba('deep', a);
 const DEVELOP_MS = 3200, CHANGE_MS = 450, LIFT_MS = 220; // full develop (first load, new place); new year or row length; a picked day lifting
 const phoneMq = matchMedia('(max-width: 640px)'); // the stylesheet's phone breakpoint
+// Canvas text in the page's serif (style.css --serif, led by the bundled face), read once.
+const SERIF = getComputedStyle(document.documentElement).getPropertyValue('--serif').trim() || 'Georgia, serif';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches, still = () => !printer.gpu || reduced();
 const YEARS = [1900, 2100];
 
@@ -72,10 +74,10 @@ function drawMarks() {
   if (!lay || !state.series) return;
   const bw = css.x1 - css.x0, bh = css.y1 - css.y0, yOf = (row) => css.y0 + (row / (lay.rows - 1)) * bh, rowY = (ms) => yOf(lay.rowOf(ms));
   const cx0 = css.x0 + COAT_INSET.x, cx1 = css.x1 - COAT_INSET.x; // the coated part of the sheet, across
-  mg.fillStyle = INK; mg.strokeStyle = INK; mg.textBaseline = 'middle'; mg.globalAlpha = 0.78; mg.font = `italic ${phone ? 12 : 13}px Georgia, serif`; mg.textAlign = 'right';
+  mg.fillStyle = INK; mg.strokeStyle = INK; mg.textBaseline = 'middle'; mg.globalAlpha = 0.78; mg.font = `italic ${phone ? 12 : 13}px ${SERIF}`; mg.textAlign = 'right';
   const everyOther = bh / 12 < 19; // a short sheet (a phone on its side) names every other month
   for (let m = 0; m < 12; m++) if (!everyOther || m % 2 === 0) mg.fillText(MONTHS[m], css.x0 - (phone ? 13 : 16), rowY(Date.UTC(state.year, m, 1) - state.station.tz * HOUR + 12 * HOUR));
-  mg.font = 'italic 12px Georgia, serif';
+  mg.font = `italic 12px ${SERIF}`;
   if (state.moonRows) { mg.textAlign = 'center'; mg.fillText('each row: one moon day, 24 h 50 min', css.x0 + bw / 2, css.y0 - 14); }
   else ['midnight', '6 am', 'noon', '6 pm', 'midnight'].forEach((l, k) => { mg.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center'; mg.fillText(l, css.x0 + (bw * k) / 4, css.y0 - 14); });
   // Moons down the right margin at their rows: new filled, full open, quarters half lit on the side the sky shows.
@@ -92,8 +94,8 @@ function drawMarks() {
     mg.beginPath(); mg.arc(mx, y, mr, -Math.PI / 2, Math.PI / 2, (q.quarter === 1) === northern); mg.closePath(); mg.fill(); // shade the dark half
   }
   if ($('#status').hidden) { // the caption, unless the status line is standing in its place
-    mg.textAlign = 'left'; mg.globalAlpha = 0.78; mg.font = `italic ${phone ? 13 : 15}px Georgia, serif`;
-    mg.fillText(`${phone ? '' : name(state.station) + ', '}${state.year}. Pale is high water, deep blue is low.`, css.x0, css.y1 + (phone ? 22 : 24), bw);
+    mg.textAlign = 'left'; mg.globalAlpha = 0.78; mg.font = `italic ${phone ? 13 : 15}px ${SERIF}`;
+    mg.fillText(`${phone ? '' : name(state.station) + ', ' + state.year + '. '}Pale is high water, deep blue is low.`, css.x0, css.y1 + (phone ? 22 : 24), bw); // on a phone the year is in the note just under it
   }
   // Keyboard focus on the print: a quiet line round the sheet.
   if (marksCv.matches(':focus-visible')) { mg.globalAlpha = 0.7; mg.strokeStyle = P.deep; mg.lineWidth = 1.5; mg.setLineDash([2, 4]); mg.strokeRect(css.x0 - 4.5, css.y0 - 4.5, bw + 9, bh + 9); mg.setLineDash([]); }
@@ -139,7 +141,7 @@ function drawMarks() {
     mg.restore();
     // Labels: height over time, a dark halo under paper-coloured text, kept inside the sheet and clear of each other.
     // Times on the same clock as the rows: standard time on clock days, so they agree with the axis.
-    mg.font = `${fs}px Georgia, serif`; mg.textAlign = 'center'; mg.lineJoin = 'round'; mg.lineWidth = 3; mg.strokeStyle = deep(0.92); mg.fillStyle = ON_PRINT; mg.globalAlpha = up;
+    mg.font = `${fs}px ${SERIF}`; mg.textAlign = 'center'; mg.lineJoin = 'round'; mg.lineWidth = 3; mg.strokeStyle = deep(0.92); mg.fillStyle = ON_PRINT; mg.globalAlpha = up;
     const right = { true: -Infinity, false: -Infinity };
     for (const p of ts) {
       const a = `${ft1(p.ft)} ft`, b = clockAt(p.ms, off(p.ms)).time, w = Math.max(mg.measureText(a).width, mg.measureText(b).width), yy = yAt(p.ms);
@@ -204,6 +206,9 @@ function syncControls() {
   $('#year').textContent = state.year; $('#prev').disabled = state.year <= YEARS[0]; $('#next').disabled = state.year >= YEARS[1];
 }
 function busy(on) { $('.year').setAttribute('aria-busy', on); marksCv.setAttribute('aria-busy', on); }
+// The circle round the row choice showing is drawn on as the first print comes up (style.css, .inked); after that it
+// follows the choice.
+const inkRing = () => { if (!document.documentElement.classList.contains('inked')) setTimeout(() => document.documentElement.classList.add('inked'), still() ? 0 : DEVELOP_MS * 0.6); };
 
 // Lay the loaded year out again and print it. develop: the full develop from the unexposed coat (first load, new place);
 // otherwise a quick change-over from the last print (new year, new row length), so stepping through years never waits.
@@ -245,7 +250,7 @@ async function load(station, year, note = '') {
     clearTimeout(words); console.error(err);
     state.series = null; state.now = null; $('#read').textContent = ''; drawUnexposed(); readDay();
     status('This place did not print. NOAA may not be answering. Choose another place.', 'fail');
-  } finally { if (my === loads) busy(false); }
+  } finally { if (my === loads) { busy(false); inkRing(); } }
 }
 
 // ---- controls: attached at once, so the page answers before the tides arrive ----
@@ -325,6 +330,10 @@ let rt = 0; const reflow = () => { clearTimeout(rt); rt = setTimeout(() => { res
 addEventListener('resize', reflow);
 const ro = new ResizeObserver(reflow); ro.observe($('.hud')); ro.observe($('footer'));
 setInterval(() => { readNow(); drawMarks(); }, 30e3);
+
+// The bundled serif: the page paints at once in whatever face is ready, and lays out and draws again when it arrives
+// (the heading may change height, and canvas text is drawn in the face as it stands when drawn).
+if (document.fonts) Promise.all([`15px ${SERIF}`, `italic 15px ${SERIF}`].map((f) => document.fonts.load(f))).then(reflow, () => {});
 
 // ---- first load: the coated sheet at once, then the tides ----
 drawUnexposed(); status('Coating the paper');
