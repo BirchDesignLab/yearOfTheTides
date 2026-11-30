@@ -3,8 +3,11 @@
 //   node scripts/build-stations.mjs
 import { writeFileSync } from 'node:fs';
 const url = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions';
+// Listed with full curves, but no harmonic constants on file and NOAA's predictions call returns nothing for them
+// (checked 11-29-26), so they could never print: Big Salt Lake, AK and Eugene Island, LA.
+const EXCLUDE = new Set(['9450623', '8764311']);
 const j = await (await fetch(url)).json();
-const rows = j.stations.filter((s) => s.type === 'R' && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+const rows = j.stations.filter((s) => s.type === 'R' && Number.isFinite(s.lat) && Number.isFinite(s.lng) && !EXCLUDE.has(s.id))
   .map((s) => [s.id, s.name, s.state || '', Math.round(s.lat * 1e4) / 1e4, Math.round(s.lng * 1e4) / 1e4, s.timezonecorr])
   .sort((a, b) => a[2].localeCompare(b[2]) || a[1].localeCompare(b[1]));
 writeFileSync('app/data/stations.json', JSON.stringify({ source: url, fetched: new Date().toISOString().slice(0, 10), fields: ['id', 'name', 'state', 'lat', 'lng', 'utcOffsetHours'], stations: rows }));

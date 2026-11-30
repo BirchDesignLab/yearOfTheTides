@@ -4,7 +4,8 @@
 // reduced motion so the print is fully developed, load, wait for the reading, then check:
 //   the place loaded, the reading is filled in, no error is showing, a renderer was chosen,
 //   nothing overflows the screen sideways, no console errors or uncaught exceptions,
-//   and tapping a row reads that day back.
+//   and tapping a row reads that day back. On desktop, also: with About open the arrow keys leave the year alone
+//   (the panel is modal), and the focused print steps to a day with the down arrow.
 // Screenshots land in ci-out/ for the workflow to upload. Writes a Markdown table to the job summary.
 //   node scripts/ci/smoke.mjs            (CHROME=path to override the browser)
 import { spawn, execFileSync } from 'node:child_process';
@@ -20,7 +21,7 @@ if (!CHROME) { console.error('No Chrome found; set CHROME.'); process.exit(1); }
 mkdirSync(out, { recursive: true });
 
 const CASES = [
-  { name: 'desktop-default', w: 1280, h: 800, dpr: 1, q: '' },
+  { name: 'desktop-default', w: 1280, h: 800, dpr: 1, q: '', keys: true },
   { name: 'desktop-boston-clock-2027', w: 1440, h: 900, dpr: 1, q: '?station=8443970&year=2027&rows=clock' },
   { name: 'phone-eastport', w: 390, h: 844, dpr: 3, mobile: true, q: '?station=8410140' },
   { name: 'small-phone-honolulu-2030', w: 320, h: 640, dpr: 2, mobile: true, q: '?station=1612340&year=2030' },
@@ -70,7 +71,25 @@ try {
     await sleep(300);
     const day = await ev(`document.querySelector('#day').textContent`);
     if (/high|low/.test(day)) { const tap = await send('Page.captureScreenshot', { format: 'png' }, s); writeFileSync(`${out}/${c.name}-tap.png`, Buffer.from(tap.data, 'base64')); }
-    const problems = [st.name === 'A Year of Tides' && 'place not loaded', !st.read.trim() && 'reading empty', st.render === 'none' && 'no renderer', st.status && `status: ${st.status}`,
+    const key = async (k, code, keyCode) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: keyCode }, s); };
+    const keyProblems = [];
+    if (c.keys) {
+      // About is modal: ArrowRight behind it must not change the year; Escape closes it.
+      const y0 = await ev(`document.querySelector('#year').textContent`);
+      await ev(`document.querySelector('#about-btn').focus(), document.querySelector('#about-btn').click()`); await sleep(300);
+      await key('ArrowRight', 'ArrowRight', 39); await sleep(400);
+      const open = await ev(`!!document.querySelector('dialog.about-panel[open]')`), y1 = await ev(`document.querySelector('#year').textContent`);
+      if (!open) keyProblems.push('About did not open'); if (y1 !== y0) keyProblems.push(`ArrowRight behind About changed the year ${y0} to ${y1}`);
+      await key('Escape', 'Escape', 27); await sleep(200);
+      if (await ev(`!!document.querySelector('dialog[open]')`)) keyProblems.push('Escape did not close About');
+      if (await ev(`document.activeElement?.id`) !== 'about-btn') keyProblems.push('focus did not return to About');
+      // The print takes the keyboard: Escape puts the tapped day back, ArrowDown picks one again.
+      await ev(`document.querySelector('#marks').focus()`); await key('Escape', 'Escape', 27); await sleep(100);
+      if (/high|low/.test(await ev(`document.querySelector('#day').textContent`))) keyProblems.push('Escape did not put the day back');
+      await key('ArrowDown', 'ArrowDown', 40); await key('ArrowDown', 'ArrowDown', 40); await sleep(300);
+      if (!/high|low/.test(await ev(`document.querySelector('#day').textContent`))) keyProblems.push('ArrowDown on the print did not read a day');
+    }
+    const problems = [...keyProblems, st.name === 'A Year of Tides' && 'place not loaded', !st.read.trim() && 'reading empty', st.render === 'none' && 'no renderer', st.status && `status: ${st.status}`,
       st.overflow > 0 && `overflows sideways by ${st.overflow}px`, st.offscreen.length > 0 && `off screen: ${st.offscreen.join(', ')}`, !/high|low/.test(day) && 'tap did not read a day', ...errors.map((e) => `console: ${e}`)].filter(Boolean);
     if (problems.length) failed++;
     rows.push(`| ${c.name} | ${c.w} x ${c.h} @${c.dpr}x${c.mobile ? ' touch' : ''} | ${st.name} | ${st.render} | ${st.read.replace(/\s+/g, ' ')} | ${day.replace(/\s+/g, ' ').slice(0, 70)} | ${problems.length ? 'FAIL: ' + problems.join('; ') : 'pass'} |`);

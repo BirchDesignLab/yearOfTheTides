@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yearSpan, layout, fieldGrid, turns, MOON_DAY_H, HOUR } from '../app/src/field.js';
-import { series } from '../app/src/data.js';
+import { yearSpan, layout, fieldGrid, turns, MOON_DAY_H, HOUR, dayReading, rowClock, ft1 } from '../app/src/field.js';
+import { series, wallOffset } from '../app/src/data.js';
 
 const ms = { id: 'x', tz: -6, state: 'MS' };
 
@@ -26,6 +26,21 @@ test('a semidiurnal tide stacks into two straight columns on moon rows', () => {
   const near = (a, b) => { const d = (((a - b) % 32) + 32) % 32; return Math.min(d, 32 - d) <= 1; };
   for (const r of [0, 50, 200, 352]) assert.ok(near(peak(r), peak(0)), `row ${r}`);
   assert.equal(g.b.length, 353 * 64); assert.ok(g.b.every((v) => v >= 0 && v <= 255));
+});
+
+test('clock-day rows read their times in standard time, moon-day rows on the wall clock', () => {
+  const me = { tz: -5, state: 'ME' }, lay = layout(yearSpan(me, 2026), 24), t0 = lay.timeAt(182, 0); // Jul 2, midnight standard time
+  const peak = t0 + (7 * 60 + 18) * 60e3; // drawn at 7:18 on the clock-day axis
+  assert.ok(Math.abs(lay.colOf(peak) - (7.3 / 24)) < 1e-9);
+  const ts = [{ ms: peak, ft: 2.14, high: true }, { ms: t0 + 23.5 * HOUR, ft: -0.31, high: false }];
+  const clockRows = dayReading(t0, ts, rowClock(me, false, (ms) => wallOffset(me, ms)), { moonRows: false, about: true, standard: true });
+  assert.equal(clockRows, 'Jul 2, standard time: high about 2.1 ft at 7:18 am, low −0.3 ft at 11:30 pm');
+  const moon = dayReading(t0, ts, rowClock(me, true, (ms) => wallOffset(me, ms)), { moonRows: true, about: false });
+  assert.equal(moon, 'Jul 2, from 1:00 am: high 2.1 ft at 8:18 am, low −0.3 ft at 12:30 am (Jul 3)');
+  const late = [{ ms: t0 + 23.5 * HOUR, ft: 1, high: true }, { ms: t0 + 29.5 * HOUR, ft: 0, high: false }];
+  assert.equal(dayReading(t0, late, () => -4, { moonRows: true, about: false }), 'Jul 2, from 1:00 am: high 1.0 ft at 12:30 am (Jul 3), low 0.0 ft at 6:30 am', 'the new date marked once');
+  assert.equal(dayReading(t0, [], () => -5, { moonRows: false, about: true }), 'Jul 2: no high or low in this row');
+  assert.equal(ft1(-0.04), '0.0'); assert.equal(ft1(-1.25), '−1.3');
 });
 
 test('turns finds the highs and lows of a day', () => {

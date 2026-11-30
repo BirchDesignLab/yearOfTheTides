@@ -8,22 +8,31 @@ const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 const DAY = 86400e3, HOUR = 3600e3;
 export const SPAN_DAYS = 736; // two years, so the view can run a year ahead and still see a year beyond
 
+// Names shown differently from NOAA's. 8762483 is NOAA's "I-10 Bonnet Carre Floodway": the last word is left off,
+// since this page says nothing about high water on land. The station id in the credit still identifies it.
+export const RENAME = { 8762483: 'I-10 Bonnet Carre' };
 export async function loadStations() {
   const j = await (await fetch('data/stations.json')).json();
-  return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name: titleCase(name), state, lat, lng, tz }));
+  return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name: RENAME[id] || titleCase(name), state, lat, lng, tz }));
 }
 
-// A few NOAA names are all capitals (BOSTON, MARTELLO CASTLE, LAKE BORGNE); set those in title case.
+// NOAA sets many names, or parts of them, in capitals (BOSTON; ANCHORAGE, Knik Arm). Set those words in title case,
+// keeping abbreviations. In a name that is all capitals every word is set; otherwise only words of three letters or more.
+const KEEP = new Set(['ICWW', 'ICW', 'USCG', 'NERR', 'NOAA', 'ANVSA', 'GNSS', 'USS', 'NAS', 'PGA', 'MSF', 'GPS', 'HVN', 'HBR', 'CBBT', 'MARAD', 'LAWMA', 'A1A', 'US', 'RR', 'NE', 'NW', 'SE', 'SW']);
 export function titleCase(s) {
-  if (s !== s.toUpperCase()) return s;
-  return s.toLowerCase().replace(/(^|[\s(/.-])([a-z])/g, (m, a, b) => a + b.toUpperCase())
-    .replace(/(?<!^)\b(Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase()).replace(/\b(Uscg|Nerr|Noaa)\b/g, (w) => w.toUpperCase());
+  const all = s === s.toUpperCase();
+  return s.replace(/[A-Z][A-Z0-9']*/g, (w) => (KEEP.has(w) || /\d/.test(w) || (!all && w.length < 3) ? w : w[0] + w.slice(1).toLowerCase()))
+    .replace(/\b([OD])'([a-z])/g, (m, a, b) => a + "'" + b.toUpperCase()).replace(/(?<!^|\()\b(Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase());
 }
 
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
 
+// The constants, fetched once. Call early to start the download alongside the station list.
 let harmonics = null;
-async function loadHarmonics() { if (!harmonics) { try { harmonics = await (await fetch('data/harmonics.json')).json(); } catch { harmonics = { names: [], stations: {} }; } } return harmonics; }
+export function loadHarmonics() {
+  if (!harmonics) harmonics = fetch('data/harmonics.json').then((r) => { if (!r.ok) throw new Error(`harmonics ${r.status}`); return r.json(); }).catch((err) => { console.error(err); return { names: [], stations: {} }; });
+  return harmonics;
+}
 
 // Hourly values from t0 for a number of days, computed from harmonic constants. packed: [offset, nameIndex, amplitude, phase, ...]
 export function computeHourly(names, packed, t0, days) {

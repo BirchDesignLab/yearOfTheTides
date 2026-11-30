@@ -3,29 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>A Year of Tides</title>
-<meta name="description" content="A year of predicted tides at a place you choose, printed as a sun print.">
+<meta name="description" content="A year of predicted tides at any of 1,258 NOAA stations, printed as a sun print: pale where the water stands high, deep blue where it falls away.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A Year of Tides">
+<meta property="og:description" content="A year of predicted tides at any of 1,258 NOAA stations, printed as a sun print: pale where the water stands high, deep blue where it falls away.">
 <meta name="theme-color" content="#ece6d8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="print" class="print" aria-hidden="true"></canvas>
-<canvas id="marks" class="marks" role="img" aria-label="A year of predicted tides printed as a cyanotype. Rows run down through the year; pale is high water, deep blue is low."></canvas>
 <header class="hud">
-  <button id="place" class="place" title="Choose another place"><span id="name">A Year of Tides</span><span class="caret" aria-hidden="true">&#9662;</span></button>
-  <div id="read" class="read" aria-live="polite"></div>
+  <button id="place" class="place" aria-haspopup="dialog" title="Choose another place"><span id="name">A Year of Tides</span><span class="caret" aria-hidden="true">&#9662;</span></button>
+  <div id="read" class="read"></div>
   <div id="day" class="day" aria-live="polite"></div>
 </header>
-<div id="status" class="status" hidden></div>
+<canvas id="marks" class="marks" tabindex="0" role="slider" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="365" aria-valuenow="1" aria-valuetext="No day picked" aria-label="A year of predicted tides printed as a cyanotype. Rows run down through the year; pale is high water, deep blue is low."></canvas>
+<div id="status" class="status" role="status" hidden></div>
 <footer>
   <div class="controls">
-    <button id="rows" class="chip" title="Each row is a moon day (24 h 50 min) or a clock day (24 h). Key: M"></button>
-    <div class="chip year"><button id="prev" aria-label="Previous year">&lsaquo;</button><span id="year"></span><button id="next" aria-label="Next year">&rsaquo;</button></div>
-    <button id="poster" class="chip">Poster</button>
-    <button id="about-btn" class="chip">About</button>
+    <div class="chip seg" role="group" aria-label="Each row is">
+      <button id="rows-moon" aria-pressed="true" title="Each row a moon day, 24 h 50 min. Key: M">moon<span class="long"> days</span></button>
+      <button id="rows-clock" aria-pressed="false" title="Each row a clock day, midnight to midnight. Key: M">clock<span class="long"> days</span></button>
+    </div>
+    <div class="chip year" role="group" aria-label="Year"><button id="prev" aria-label="Previous year" title="Previous year. Key: left arrow">&lsaquo;</button><span id="year">2026</span><button id="next" aria-label="Next year" title="Next year. Key: right arrow">&rsaquo;</button></div>
+    <button id="poster" class="chip" aria-haspopup="dialog">Poster</button>
+    <button id="about-btn" class="chip" aria-haspopup="dialog">About</button>
   </div>
-  <p id="credit" class="credit"></p>
+  <p id="credit" class="credit">Predicted tides, not measurements; wind, weather and rivers move the water too. Not for navigation.</p>
 </footer>
 <script type="module" src="src/main.js"></script>
 </body>
