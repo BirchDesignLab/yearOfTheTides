@@ -1,20 +1,56 @@
-# A Year of Tides
+<p align="center">
+  <img src=".github/readme/hero.webp" width="680" alt="A year of tides at Eastport, Maine, printed as a cyanotype: two pale columns of high water run down a deep blue sheet, swelling and thinning through the year.">
+</p>
 
-[![CI](https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml/badge.svg)](https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml)
+<h1 align="center">A Year of Tides</h1>
 
-A year of predicted tides at a place you choose, printed as a sun print. A static site with no build step, no server and no keys.
+<p align="center"><i>A year of predicted tides at a place you choose, printed as a sun print.</i></p>
 
-Working name. MVP stage: it works, it is not polished.
+A cyanotype is paper coated by hand and left to the light. Here the light is the water. Each row of the sheet is one day, top to bottom through the year, and across it runs the water through that day. Where the tide stands high the paper stays pale; where it falls away the paper prints deep Prussian blue.
 
-## What you see
+It is a static site: no build step, no server, no keys. The tides are worked out in your browser from the harmonic constants NOAA publishes for each station.
 
-- **The sun print**: the whole year on one sheet, printed like a cyanotype. Each row is a day; across it runs the water through that day. High water prints pale, low water deep Prussian blue. It develops from the yellow-green of unexposed cyanotype when it opens.
-- **Moon days or clock days**: by default each row is a moon day (24 h 50 min), so the tides stack into columns and swell and thin twice a month. Switch to clock days (midnight to midnight, standard time) with the rows button or the M key.
-- **Now** is a gold ring. **Tap a row** to lift that day off the print as a line, with its highs and lows.
-- **Any year** from 1900 to 2100 with the year arrows (or the arrow keys).
-- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station in the United States and its territories with a full tide curve (1,260).
+<!-- LIVE-LINK -->
+
+<p align="center">
+  <a href="https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml"><img src="https://github.com/BirchDesignLab/yearOfTheTides/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+## Every coast prints its own sheet
+
+<p align="center">
+  <img src=".github/readme/gallery.webp" width="840" alt="Six sheets for 2027: St. Louis Bay prints broad horizontal bands, Anchorage strong columns, Honolulu a dark sheet with small pale marks, Seattle a pale weave, Key West and San Francisco each a different pattern of bands and columns.">
+</p>
+
+The same year at six NOAA stations. Some coasts get two tides a day and print as columns; some get one and print as bands; others mix the two. Each place is printed to its own range, so a 3 ft tide and a 30 ft tide print just as strongly.
+
+## Moon days and clock days
+
+<p align="center">
+  <img src=".github/readme/rows.webp" width="840" alt="Eastport, 2027, twice. Left, in moon days: the highs stack into two wavering columns. Right, in clock days: the same highs become fine slanting bands.">
+</p>
+
+The tide follows the moon. By default each row is a moon day, 24 hours and 50 minutes, the time the moon takes to come back to the same place in the sky, so the highs stack into columns and you can see them swell and thin twice a month as the sun and moon pull together and apart. Switch to clock days (midnight to midnight, in standard time all year) and the same highs slip about 50 minutes later each day, so the year reads as slanting bands. The rows button or the <kbd>M</kbd> key switches between them.
+
+## Reading it
+
+<img src=".github/readme/phone.webp" width="280" align="right" alt="The page on a phone: St. Louis Bay, Mississippi, with one day in July lifted off the print as a white line, its high and low marked with times.">
+
+- **The sheet** is the whole year. It develops from the yellow-green of unexposed cyanotype when it opens.
+- **Now** is a gold ring.
+- **Tap a row** to lift that day off the print as a line, with its highs and lows and their times.
+- **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
+- **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station in the United States and its territories with a full tide curve: 1,260 places.
 - **Poster**: the place shown, any year from 1900 to 2100, 18 x 24 in, saved as SVG or printed.
-- **About** panel: how to read it and where the numbers come from.
+- **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
+
+<br clear="right">
+
+## Please note
+
+- **These are predictions, not measurements.** They come from the pull of the moon and sun alone. Wind, weather and rivers move the real water too.
+- **Not for navigation.** Do not use this to plan anything that depends on the water.
+- **Each place is printed to its own range**, so a small tide prints as strongly as a large one. Heights are not to a common scale.
 
 ## Run it
 
@@ -24,15 +60,26 @@ Needs Node (CI uses Node 24). No install step, no dependencies.
 node scripts/serve.mjs app 5174
 ```
 
-Open http://localhost:5174/
+Open http://localhost:5174/. A place and year can go in the address, for example `?station=8410140&year=2027&rows=clock`.
 
 | Task | Command |
 |---|---|
 | Tests | `node --test` |
-| Public copy check (em dashes) | `node scripts/check-copy.mjs app README.md` |
+| Public copy check (em dashes) | `node scripts/check-copy.mjs` |
 | Early sketches | `node scripts/serve.mjs sketches 5173` |
+| The pictures in this README, from the real page (needs Chrome) | `node scripts/readme/shots.mjs` |
 
-CI (GitHub Actions) runs four checks side by side on every pull request, each with its own section on the run's summary page:
+## How it works
+
+- **Tides** are computed in the browser from the harmonic constants NOAA publishes for each station, with the neaps tide predictor. Nothing is requested while you watch. A station with no constants on file falls back to a live call for NOAA's own predictions.
+- **Accuracy**: checked against NOAA's hourly predictions for 2027 at seven stations. At six the worst difference was 0.2 ft or less; at Anchorage (37 ft range) it reached 1.5 ft. The readout says "about" for computed heights.
+- **The print** is one WebGL fragment shader (`app/src/sunprint.js`): the year's levels as a small texture, plus procedural paper fibre, a brushed coating edge, uneven exposure and grain. Without WebGL it falls back to a flat 2D print of the same field.
+- **The moon's phase** in the reading comes from astronomy-engine, checked against NASA JPL Horizons in the tests.
+- **Time** is the wall clock at the place shown, with daylight time where it is observed.
+
+## Checked on every pull request
+
+GitHub Actions runs four checks side by side on every pull request, each with its own section on the run's summary page.
 
 | Check | What it proves |
 |---|---|
@@ -43,15 +90,10 @@ CI (GitHub Actions) runs four checks side by side on every pull request, each wi
 
 Each check runs locally with the same command, for example `node scripts/ci/smoke.mjs`.
 
-## How it works
+<details>
+<summary><b>Layout</b></summary>
 
-- **Tides** are computed in the browser from the harmonic constants NOAA publishes for each station, with the neaps tide predictor. Nothing is requested while you watch. A station with no constants on file falls back to a live call for NOAA's own predictions.
-- **Accuracy**: checked against NOAA's hourly predictions for 2027 at seven stations. At six the worst difference was 0.2 ft or less; at Anchorage (37 ft range) it reached 1.5 ft. The readout says "about" for computed heights.
-- **The print** is one WebGL fragment shader (`app/src/sunprint.js`): the year's levels as a small texture, plus procedural paper fibre, a brushed coating edge, uneven exposure and grain. Without WebGL it falls back to a flat 2D print of the same field.
-- **The moon's phase** in the reading comes from astronomy-engine, checked against NASA JPL Horizons in the tests.
-- **Time** is the wall clock at the place shown, with daylight time where it is observed.
-
-## Layout
+<br>
 
 | Path | What |
 |---|---|
@@ -62,6 +104,7 @@ Each check runs locally with the same command, for example `node scripts/ci/smok
 | `scripts/` | Data builds, probes and one-off scripts, all kept |
 | `sketches/` | Early experiments, kept on purpose |
 | `tests/` | Node test runner tests |
+| `.github/readme/` | The pictures in this README and the social card, made by `scripts/readme/shots.mjs` |
 
 The data files only need rebuilding if NOAA adds stations or revises constants:
 
@@ -72,11 +115,11 @@ node scripts/build-harmonics.mjs
 
 `build-harmonics.mjs` is slow (two NOAA calls per station) and safe to stop and rerun.
 
-## Please note
+</details>
 
-- **These are predictions, not measurements.** Wind, weather and rivers move the real water too.
-- **Not for navigation.** Do not use this to plan anything that depends on the water.
-- **Each place is printed to its own range**, so a small tide prints as strongly as a large one.
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

@@ -35,7 +35,7 @@ jobs:
       - name: Public copy check (em dashes; the word list is local only)
         run: |
           set -o pipefail
-          node scripts/check-copy.mjs app README.md | tee copy.log
+          node scripts/check-copy.mjs | tee copy.log
       - name: Summary
         if: always()
         run: |
