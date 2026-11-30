@@ -8,9 +8,8 @@ const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 const DAY = 86400e3, HOUR = 3600e3;
 export const SPAN_DAYS = 736; // two years, so the view can run a year ahead and still see a year beyond
 
-// Names shown differently from NOAA's. 8762483 is NOAA's "I-10 Bonnet Carre Floodway": the last word is left off,
-// since this page says nothing about high water on land. The station id in the credit still identifies it.
-export const RENAME = { 8762483: 'I-10 Bonnet Carre' };
+// Names shown differently from NOAA's, by station id (none at present).
+export const RENAME = {};
 export async function loadStations() {
   const j = await (await fetch('data/stations.json')).json();
   return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name: RENAME[id] || titleCase(name), state, lat, lng, tz }));

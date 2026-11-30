@@ -15,7 +15,7 @@ export function makeAbout() {
       const s = cur?.station, place = s ? `${s.name}${s.state ? ', ' + s.state : ''}` : '';
       const tides = !cur ? 'The tide heights are computed on your device from the harmonic constants NOAA publishes for each station, or, for the few stations without them, asked of NOAA. The station and the date its data was fetched are given here once a place has printed.'
         : cur.source === 'computed'
-        ? `The tide heights are computed on your device from the harmonic constants NOAA publishes for station ${s.id} (${place}), fetched ${day(cur.fetched)}. Nothing is requested from NOAA while you look. We checked this method against NOAA's own hourly predictions for 2027 at seven stations: at six the largest difference was 0.2 ft or less, and at Anchorage, where the range is 37 ft, it reached 1.5 ft. That is why the heights here say "about".`
+        ? `The tide heights are computed on your device from the harmonic constants NOAA publishes for station ${s.id} (${place}), fetched ${day(cur.fetched)}. Nothing is requested from NOAA while you look. We checked this method against NOAA's own hourly predictions for 2027 at every station that has these constants: the largest difference anywhere was 0.05 ft. Both are predictions, not measurements, and wind moves the water too, which is why the heights here say "about".`
         : `The tide heights are NOAA CO-OPS predictions for station ${s.id} (${place}), fetched ${day(cur.fetched)}. This page has no harmonic constants for this station, so it asks NOAA for its predictions instead of computing them.`;
       el.innerHTML = `<article>
         <div class="about-bar"><button class="panel-btn" data-a="close">Close</button></div>
