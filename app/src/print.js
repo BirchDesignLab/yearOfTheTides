@@ -2,6 +2,7 @@
 // 365 lines, one per day, midnight to midnight, January at the top. Each line hides the ones behind it.
 // Months down the right, moons down the left, to match the block on screen.
 const DAY = 86400e3, HOUR = 3600e3, MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return m ? `${MONTHS[m - 1]} ${d}, ${y}` : String(iso); }; // "Nov 23, 2026"
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // series: hourly tides covering the year. quarters: [{ ms, quarter }]. Rows are local standard time (no daylight shift, so no torn rows).
@@ -26,10 +27,11 @@ export function posterSvg(station, year, series, quarters) {
     else if (q.quarter === 2) s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${paper}" stroke="${ink}" stroke-width="2"/>`;
     else { const litRight = (q.quarter === 1) === !!right; s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${paper}" stroke="${ink}" stroke-width="2"/><path d="M${cx} ${cy - r}A${r} ${r} 0 0 ${litRight ? 0 : 1} ${cx} ${cy + r}Z" fill="${ink}"/>`; }
   }
-  const src = series.source === 'computed' ? `computed from NOAA CO-OPS harmonic constants for station ${station.id} (constants fetched ${series.fetched})` : `NOAA CO-OPS predictions, station ${station.id}, fetched ${series.fetched}`;
+  const src = series.source === 'computed' ? `computed from NOAA CO-OPS harmonic constants for station ${station.id}, fetched ${day(series.fetched)}` : `NOAA CO-OPS predictions, station ${station.id}, fetched ${day(series.fetched)}`;
   [`Each line is one day, midnight to midnight in local standard time, January at the top. Moons on the left: new, first quarter, full, last quarter, at their dates.`,
-    `Line height is water height, exaggerated: the year's full range (${series.min.toFixed(2)} to ${series.max.toFixed(2)} ft above mean lower low water) is drawn ${(AMP / step).toFixed(0)} days tall.`,
-    `These are predictions, not measurements: wind and weather move the water too. Not for navigation. Tides: ${src}. Moon: astronomy-engine.`,
+    `Line height is water height, exaggerated: the year's full range (${series.min.toFixed(1).replace('-', '−')} to ${series.max.toFixed(1).replace('-', '−')} ft from mean lower low water) is drawn ${(AMP / step).toFixed(0)} days tall.`,
+    `These are predictions, not measurements: wind, weather and rivers move the water too. Not for navigation.`,
+    `Tides: ${src}. Moon: astronomy-engine. Not a NOAA product.`,
   ].forEach((l, i) => { s += t(X0, Y1 + 110 + i * 32, l, 17, 'opacity=".75"'); });
   return s + '</svg>';
 }

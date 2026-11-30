@@ -35,4 +35,9 @@ test('all-capital station names are set in title case, others left alone', () =>
   assert.equal(titleCase('MARTELLO CASTLE, LAKE BORGNE'), 'Martello Castle, Lake Borgne');
   assert.equal(titleCase('PORT OF NEW YORK'), 'Port of New York');
   assert.equal(titleCase('New Canal USCG station'), 'New Canal USCG station');
+  assert.equal(titleCase('ANCHORAGE, Knik Arm'), 'Anchorage, Knik Arm');
+  assert.equal(titleCase('SAN FRANCISCO (Golden Gate)'), 'San Francisco (Golden Gate)');
+  assert.equal(titleCase("PORT O'CONNOR, Matagorda Bay"), "Port O'Connor, Matagorda Bay");
+  assert.equal(titleCase('I-10 BONNET CARRE'), 'I-10 Bonnet Carre');
+  assert.equal(titleCase('Myakka River, US 41 bridge'), 'Myakka River, US 41 bridge');
 });

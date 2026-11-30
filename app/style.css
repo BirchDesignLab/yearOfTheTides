@@ -30,6 +30,12 @@ button.chip:hover, .year button:hover { border-color: var(--ink-soft); }
 .year span { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
 .credit { margin: 6px 0 0; font: 11px/1.35 var(--sans); color: var(--ink-soft); max-width: 1180px; }
 
+/* Wider screens: heading, controls and credit line up with the sheet's left edge (place() in main.js sets these). */
+@media (min-width: 641px) {
+  .hud, footer { left: max(24px, var(--sheet-x, 24px)); }
+  .credit { max-width: min(1180px, max(560px, var(--sheet-w, 1180px))); }
+}
+
 @media (max-width: 640px) {
   .hud { left: 14px; top: 12px; right: 14px; }
   .place #name { font-size: 20px; }

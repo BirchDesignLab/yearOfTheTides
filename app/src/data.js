@@ -13,11 +13,13 @@ export async function loadStations() {
   return j.stations.map(([id, name, state, lat, lng, tz]) => ({ id, name: titleCase(name), state, lat, lng, tz }));
 }
 
-// A few NOAA names are all capitals (BOSTON, MARTELLO CASTLE, LAKE BORGNE); set those in title case.
+// NOAA sets many names, or parts of them, in capitals (BOSTON; ANCHORAGE, Knik Arm). Set those words in title case,
+// keeping abbreviations. In a name that is all capitals every word is set; otherwise only words of three letters or more.
+const KEEP = new Set(['ICWW', 'ICW', 'USCG', 'NERR', 'NOAA', 'ANVSA', 'GNSS', 'USS', 'NAS', 'PGA', 'MSF', 'GPS', 'HVN', 'HBR', 'CBBT', 'MARAD', 'LAWMA', 'A1A', 'US', 'RR', 'NE', 'NW', 'SE', 'SW']);
 export function titleCase(s) {
-  if (s !== s.toUpperCase()) return s;
-  return s.toLowerCase().replace(/(^|[\s(/.-])([a-z])/g, (m, a, b) => a + b.toUpperCase())
-    .replace(/(?<!^)\b(Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase()).replace(/\b(Uscg|Nerr|Noaa)\b/g, (w) => w.toUpperCase());
+  const all = s === s.toUpperCase();
+  return s.replace(/[A-Z][A-Z0-9']*/g, (w) => (KEEP.has(w) || /\d/.test(w) || (!all && w.length < 3) ? w : w[0] + w.slice(1).toLowerCase()))
+    .replace(/\b([OD])'([a-z])/g, (m, a, b) => a + "'" + b.toUpperCase()).replace(/(?<!^|\()\b(Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase());
 }
 
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');

@@ -37,7 +37,7 @@ export function makePicker(stations, onPick) {
   cv.addEventListener('pointerup', (e) => { const b = cv.getBoundingClientRect(), s = down && !down.moved ? nearest(e.clientX - b.left, e.clientY - b.top) : null; down = null; if (s) choose(s); });
   function fill() {
     const q = input.value.trim().toLowerCase(); let rows;
-    if (q) { rows = stations.filter((s) => label(s).toLowerCase().includes(q) || s.id.startsWith(q)).slice(0, 80); note.textContent = rows.length ? `${rows.length === 80 ? 'First 80 matches' : rows.length + ' matches'}` : 'No station matches. Try a bay, a harbor or a state.'; }
+    if (q) { rows = stations.filter((s) => label(s).toLowerCase().includes(q) || s.id.startsWith(q)).slice(0, 80); note.textContent = rows.length ? `${rows.length === 80 ? 'First 80 matches' : rows.length + ' matches'}` : 'No station by that name. Try a nearby bay or harbor, or a station number.'; }
     else { rows = current ? [...stations].sort((a, b) => km(a, current) - km(b, current)).slice(0, 40) : stations.slice(0, 40); note.textContent = current ? `Closest to ${label(current)}` : ''; }
     list.innerHTML = ''; for (const s of rows) { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = label(s); if (current && s.id === current.id) b.className = 'on'; b.onclick = () => choose(s); li.appendChild(b); list.appendChild(li); }
   }
@@ -46,7 +46,7 @@ export function makePicker(stations, onPick) {
   el.addEventListener('click', (e) => {
     const a = e.target.dataset?.a; if (a === 'close') el.hidden = true; if (a === 'in') zoomAt(1.6); if (a === 'out') zoomAt(1 / 1.6);
     if (a === 'near') { note.textContent = 'Asking your browser where you are. It stays on this device.';
-      navigator.geolocation?.getCurrentPosition((p) => { const me = { lat: p.coords.latitude, lng: p.coords.longitude }, s = [...stations].sort((x, y) => km(x, me) - km(y, me))[0]; note.textContent = `Nearest station: ${label(s)}, about ${Math.round(km(s, me))} km away`; choose(s); },
+      navigator.geolocation?.getCurrentPosition((p) => { const me = { lat: p.coords.latitude, lng: p.coords.longitude }, s = [...stations].sort((x, y) => km(x, me) - km(y, me))[0]; note.textContent = `Nearest station: ${label(s)}, about ${Math.round(km(s, me) * 0.621)} miles away`; choose(s); },
         () => { note.textContent = 'Could not get a location. Search or use the map instead.'; }, { timeout: 8000 }); }
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') el.hidden = true; });
