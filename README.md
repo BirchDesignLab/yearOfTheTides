@@ -42,7 +42,7 @@ The tide follows the moon. By default each row is a moon day, 24 hours and 50 mi
 - **The controls** are written in the margin under the print like pencil notes on a signed print: rows at left, the year in the middle, poster and about at right. The place's name at the top opens the picker.
 - **Any year** from 1900 to 2100, with the year arrows or the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys.
 - **Place picker**: search, a dot map of stations, or "Near me". Every NOAA tide station with a full tide curve that prints: 1,258 places, most on the coasts and islands of the United States, a few far beyond them.
-- **Poster**: the place shown, any year from 1900 to 2100, 18 x 24 in, saved as SVG or printed.
+- **Poster**: the sun print itself on an 18 x 24 in sheet, the place shown as its title, any year from 1900 to 2100, rows as the page shows them. Made on click by the same shader, offscreen. Saved as a PNG (2700 x 3600, 150 dpi; a little smaller on a phone), as an SVG with the type in vector and the face inside the file, or printed.
 - **About** says how to read it and where the numbers come from, with the station id and the date its data was fetched.
 
 <br clear="right">
@@ -74,7 +74,7 @@ Open http://localhost:5174/. A place and year can go in the address, for example
 
 - **Tides** are computed in the browser from the harmonic constants NOAA publishes for each station, with the neaps tide predictor. Nothing is requested while you watch. A station with no constants on file falls back to a live call for NOAA's own predictions.
 - **Accuracy**: checked against NOAA's hourly predictions for 2027 at seven stations. At six the worst difference was 0.2 ft or less; at Anchorage (37 ft range) it reached 1.5 ft. The readout says "about" for computed heights.
-- **The print** is one WebGL fragment shader (`app/src/sunprint.js`): the year's levels as a small texture, plus procedural paper fibre, a brushed coating edge, uneven exposure and grain. Without WebGL it falls back to a flat 2D print of the same field.
+- **The print** is one WebGL fragment shader (`app/src/sunprint.js`): the year's levels as a small texture, plus procedural paper fibre, a brushed coating edge, uneven exposure and grain. Without WebGL it falls back to a flat 2D print of the same field. The poster (`app/src/print.js`) runs the same shader once at poster size, then sets the type over it.
 - **The moon's phase** in the reading comes from astronomy-engine, checked against NASA JPL Horizons in the tests.
 - **Time** is the wall clock at the place shown, with daylight time where it is observed.
 
@@ -99,7 +99,7 @@ Each check runs locally with the same command, for example `node scripts/ci/smok
 | Path | What |
 |---|---|
 | `app/` | The site. Plain ES modules. |
-| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `print.js` poster, `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
+| `app/src/` | `main.js` the page, `field.js` the year laid out as rows, `sunprint.js` the print, `data.js` stations and tides, `sky.js` sun and moon, `picker.js` place picker, `print.js` poster (loaded on click), `about.js` About panel, `panel.js` the panels as modal dialogs, `palette.js` the colours, read from `style.css` |
 | `app/data/` | `stations.json` and `harmonics.json`, built by the scripts below |
 | `app/vendor/` | Vendored libraries, and the typeface in `fonts/` |
 | `scripts/` | Data builds, probes and one-off scripts, all kept |
